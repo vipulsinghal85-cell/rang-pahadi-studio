@@ -1890,6 +1890,8 @@ function openModal(node, size){
   if (foot && !form.querySelector('.privacy-note')) form.insertBefore(el('p',{class:'privacy-note'},
     S.lang==='hi' ? 'आपकी जानकारी सिर्फ़ इसी अनुरोध के लिए इस्तेमाल होती है। ' : 'We use these details only for this request and never share them. ',
     el('a',{href:'privacy.html',target:'_blank',rel:'noopener'}, S.lang==='hi'?'गोपनीयता नीति':'Privacy policy')), foot);
+  if (node.classList.contains('modal') && !node.querySelector('.modal-x'))   // every popup gets a visible × to close it
+    node.prepend(el('button',{type:'button',class:'modal-x','aria-label':S.lang==='hi'?'बंद करें':'Close',onclick:closeModal}, '×'));
   document.getElementById('modalRoot').replaceChildren(ov);
   document.documentElement.classList.add('modal-open');   // the page behind stays still while a popup is open
   const f = node.querySelector('input:not([tabindex="-1"]),select,textarea,button'); if (f) f.focus({preventScroll:true});
@@ -2025,13 +2027,15 @@ function openQuiz(){
     {k:'what', q:S.lang==='hi'?'क्या सबसे मज़ेदार लगता है?':'What sounds most fun?', o:[['Traditional Indian art',S.lang==='hi'?'पारंपरिक लोक डिज़ाइन':'Traditional folk patterns'],['Painting & drawing',S.lang==='hi'?'रंग और पेंटिंग':'Painting with colour'],['Candle making',S.lang==='hi'?'खुशबूदार मोमबत्तियाँ बनाना':'Making scented candles'],['Handicrafts',S.lang==='hi'?'कुछ काम की चीज़ बनाना':'Making something useful (bags, decor)'],['Mixed media & texture',S.lang==='hi'?'बनावट और प्रयोग':'Textures and experiments']]},
     {k:'exp', q:S.lang==='hi'?'कितना अनुभव है?':'How much experience do you have?', o:[['none',S.lang==='hi'?'बिल्कुल नहीं':'None at all'],['some',S.lang==='hi'?'थोड़ा बहुत':'A little'],['lots',S.lang==='hi'?'मैं पहले से बनाता/बनाती हूँ':'I already make art']]},
   ];
-  const body = el('div');
+  const body = el('div'), hist = [];   // hist: the steps already answered, for the Back button
+  const back = () => el('button',{type:'button',class:'quiz-back',onclick:()=>{ step(hist.pop()); }}, S.lang==='hi'?'← पीछे':'← Back');
   const step = i => {
     if (i >= Q.length) return result();
     const q = Q[i];
     if (q.k==='what' && (ans.who==='kid')) return step(i+2);
     body.replaceChildren(el('div',{class:'eyebrow',style:'color:var(--geru);opacity:1'}, `${i+1} / 3`), el('h2',{style:'margin:6px 0 16px'}, q.q),
-      el('div',{class:'quiz-opts'}, q.o.map(([v,l]) => el('button',{type:'button',class:'quiz-opt',onclick:()=>{ ans[q.k]=v; step(i+1); }}, l))));
+      el('div',{class:'quiz-opts'}, q.o.map(([v,l]) => el('button',{type:'button',class:'quiz-opt'+(ans[q.k]===v?' on':''),onclick:()=>{ ans[q.k]=v; hist.push(i); step(i+1); }}, l))),
+      hist.length ? el('div',{class:'quiz-nav'}, back()) : null);
   };
   const result = () => {
     const cat = ans.who==='kid' ? 'Kids' : (ans.what || 'Traditional Indian art');
@@ -2046,7 +2050,8 @@ function openQuiz(){
            : el('p',{class:'desc',style:'margin-top:14px'}, S.lang==='hi'?'अभी इसकी कोई तारीख तय नहीं है। WhatsApp पर पूछिए।':'No dates for this yet. Message us on WhatsApp and we’ll tell you first.'),
       ans.who==='group' ? el('p',{class:'desc',style:'margin-top:12px'}, S.lang==='hi'?'ग्रुप के लिए हम निजी सत्र भी रखते हैं।':'For groups we also run private sessions on a date that suits you. ', el('button',{type:'button',class:'quiz-link',onclick:openEnquiry}, el('b',null,t('enquire')+' →'))) : null,
       el('div',{class:'modal-foot'},
-        el('button',{type:'button',class:'btn btn-ghost',onclick:()=>{ Object.keys(ans).forEach(k=>delete ans[k]); step(0); }}, S.lang==='hi'?'फिर से':'Start again'),
+        back(),
+        el('button',{type:'button',class:'btn btn-ghost',onclick:()=>{ Object.keys(ans).forEach(k=>delete ans[k]); hist.length = 0; step(0); }}, S.lang==='hi'?'फिर से':'Start again'),
         el('button',{type:'button',class:'btn btn-primary',onclick:()=>{ S.cat=cat; closeModal(); render(); document.getElementById('calendar').scrollIntoView({behavior:'smooth'}); }}, (S.lang==='hi'?'सभी देखें: ':'See all: ')+catName(cat)))].filter(Boolean));
   };
   step(0);
