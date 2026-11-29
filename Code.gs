@@ -10,7 +10,7 @@
  * edit (pencil) > Version: New version > Deploy. The web app URL stays the same.
  */
 
-const TAB = { W: 'Workshops', B: 'Bookings', S: 'Settings', O: 'Overview', V: 'Vouchers', C: 'Coupons', L: 'Waitlist', R: 'Reviews', E: 'Enquiries', A: 'Artwork', M: 'Makery', K: 'Commissions', P: 'Aipan entries' };
+const TAB = { W: 'Workshops', B: 'Bookings', S: 'Settings', O: 'Overview', V: 'Vouchers', C: 'Coupons', L: 'Waitlist', R: 'Reviews', E: 'Enquiries', A: 'Artwork', M: 'Makery', K: 'Commissions', P: 'Aipan entries', F: 'Feedback' };
 
 const HEAD = {
   Workshops: ['ID', 'Title', 'Category', 'Date', 'Start time', 'Duration (min)', 'Seats', 'Price (₹)', 'Price label', 'Level', 'Description', 'Status', 'Photo', 'Title (Hindi)', 'Description (Hindi)'],
@@ -23,6 +23,7 @@ const HEAD = {
   Artwork: ['Photo', 'Title', 'Medium', 'Size', 'Price', 'Status', 'Notes'],
   Makery: ['Project', 'Description', 'Includes', 'Price (₹)', 'Usual time (min)', 'Ages', 'Photo', 'Status'],
   Commissions: ['Created', 'Reference', 'Name', 'Phone', 'Email', 'What', 'Size', 'Budget', 'Needed by', 'Occasion', 'Idea', 'Photo', 'Status', 'Notes'],
+  Feedback: ['Created', 'Rating', 'Comment', 'Name', 'Phone', 'Done', 'Notes'],
   AipanEntries: ['Created', 'Reference', 'Month', 'Name', 'Phone', 'Instagram', 'OK to feature', 'Adult or guardian', 'Design', 'Winner', 'Notes'],
 };
 const MAKERY_STARTER = [   // price is per person, per project, materials included
@@ -126,6 +127,10 @@ function maybeDailyDigest_() {
     return readTable_(sh).filter(r => r['Created'] instanceof Date && Utilities.formatDate(r['Created'], 'Asia/Kolkata', 'yyyy-MM-dd') === day).length; };
   const n = { bookings: rowsOn(TAB.B), entries: rowsOn(TAB.P), commissions: rowsOn(TAB.K), enquiries: rowsOn(TAB.E),
     reviews: rowsOn(TAB.R), waitlist: rowsOn(TAB.L), vouchers: rowsOn(TAB.V) };
+  const fbRows = (() => { const sh = sheet_(TAB.F); if (!sh) return [];
+    return readTable_(sh).filter(r => r['Created'] instanceof Date && Utilities.formatDate(r['Created'], 'Asia/Kolkata', 'yyyy-MM-dd') === day); })();
+  const fbUp = fbRows.filter(r => r['Rating'] === '👍').length, fbDown = fbRows.length - fbUp;
+  const fbComments = fbRows.filter(r => r['Comment']).slice(0, 5).map(r => `  ${r['Rating']} ${String(r['Comment']).slice(0, 200)}`);
   let week = { visit: 0, aipan: 0, texture: 0 };
   for (let i = 1; i <= 7; i++) { const k = 'stats-' + Utilities.formatDate(new Date(now.getTime() - i * 864e5), 'Asia/Kolkata', 'yyyy-MM-dd');
     const w = JSON.parse(props.getProperty(k) || '{}'); week.visit += w.visit || 0; week.aipan += w.aipan || 0; week.texture += w.texture || 0; }
@@ -142,7 +147,8 @@ function maybeDailyDigest_() {
     `Group enquiries:        ${n.enquiries}`,
     `Waitlist sign-ups:      ${n.waitlist}`,
     `Gift vouchers ordered:  ${n.vouchers}`,
-    `New reviews:            ${n.reviews}`, '',
+    `New reviews:            ${n.reviews}`,
+    `Website feedback:       ${fbRows.length}${fbRows.length ? ` (👍 ${fbUp}, 👎 ${fbDown})` : ''}`, ...fbComments, '',
     `Last 7 days: ${week.visit} visits, ${week.aipan} tried Aipan, ${week.texture} tried texture art.`, '',
     ...gaCities_(s, day),
     'Visits are counted once per browser session and are anonymous. Details of every entry, booking and request are in your Google Sheet.'];
@@ -161,7 +167,7 @@ function doPost(e) {
   if (limited_('all', 80, 600)) return json_(busy);                                     // whole site: 80 requests per 10 minutes
   const ph = phone_(d.phone).replace(/\D/g, '').slice(-10);
   if (ph && act !== 'checkCode' && limited_(act + '-' + ph, act === 'book' ? 6 : 3, 3600)) return json_(busy);   // per phone number, per hour
-  if (act !== 'checkCode') clearPublicCache_(); // seat counts, reviews etc. may change
+  if (act !== 'checkCode' && act !== 'feedback') clearPublicCache_(); // seat counts, reviews etc. may change
   try {
     if (act === 'book') return json_(book_(d));
     if (act === 'checkCode') return json_(checkCode_(d));
@@ -171,6 +177,7 @@ function doPost(e) {
     if (act === 'enquiry') return json_(enquiry_(d));
     if (act === 'commission') return json_(commission_(d));
     if (act === 'aipanEntry') return json_(aipanEntry_(d));
+    if (act === 'feedback') return json_(feedback_(d));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     return json_({ ok: false, error: 'server', message: 'Something went wrong. Please try again or message us on WhatsApp.' });
@@ -307,6 +314,21 @@ function review_(d) {
   appendByHeader_(sh, { 'Created': new Date(), 'Name': name, 'Workshop': clean_(d.workshop, 100), 'Rating': rating, 'Review': text, 'Show on website': false });
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Show on website')).insertCheckboxes();
   notifyOwner_(readSettings_(), `New review from ${name}`, `${rating}/5 · ${text}\n\nTick "Show on website" in the Reviews sheet to publish it.`);
+  return { ok: true };
+}
+
+/* Website feedback from the strip above the footer: thumbs up or down, an optional comment, optional contact.
+ * Counted in the daily summary email; a comment that asks for a reply (phone given) is also emailed straight away. */
+function feedback_(d) {
+  const rating = d.rating === 'up' ? '👍' : d.rating === 'down' ? '👎' : '';
+  if (!rating) return { ok: false, error: 'missing', message: 'Please tap 👍 or 👎.' };
+  if (limited_('feedback', 40, 3600)) return { ok: false, error: 'busy', message: 'Too many messages just now. Please try again later.' };
+  const comment = clean_(d.comment, 600), name = clean_(d.name, 60), phone = phone_(d.phone);
+  const ph = phone.replace(/\D/g, '').length >= 10 ? "'" + phone : '';
+  const sh = ensure_(SpreadsheetApp.getActive(), TAB.F, HEAD.Feedback);
+  appendByHeader_(sh, { 'Created': new Date(), 'Rating': rating, 'Comment': comment, 'Name': name, 'Phone': ph, 'Done': false });
+  sh.getRange(sh.getLastRow(), colOf_(sh, 'Done')).insertCheckboxes();
+  if (ph) notifyOwner_(readSettings_(), `Website feedback ${rating} from ${name || 'a visitor'} (wants a reply)`, `${comment || '(no comment)'}\n\nPhone: ${phone}`);
   return { ok: true };
 }
 
