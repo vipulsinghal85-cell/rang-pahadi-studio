@@ -301,6 +301,7 @@ function calLink(w){
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /* ---------------------------------------------------- themes & motifs */
+const HERO_FIRST_BAND = '#4e3a63';   // first-ever visit, before workshops load: same as the placeholder in index.html
 const THEMES = {
   'Traditional Indian art': {band:'#9b3a22', motif:'aipan',   sub:'folk art of Kumaon and beyond',      subHi:'कुमाऊँ और देश की लोक कला', deva:'लोक कला'},
   'Painting & drawing':     {band:'#2b4a7a', motif:'brush',   sub:'paint the light of the Doon valley',  subHi:'दून घाटी की रोशनी रंगिए', deva:'चित्रकला'},
@@ -380,8 +381,13 @@ function render(){
 
   const next = upcoming().find(w => w.status!=='cancelled' && (S.cat==='All' || w.category===S.cat));
   const picked = S.cat !== 'All';
-  const theme = THEMES[picked ? S.cat : (next && next.category)] || THEMES.default;
+  let theme = THEMES[picked ? S.cat : (next && next.category)] || THEMES.default;
   const words = picked ? theme : THEMES.default;
+  if (!picked && next) { try { localStorage.setItem('rp-band', theme.band); } catch {} }   // index.html paints its instant placeholder in this colour next time
+  else if (!picked) {   // workshops not loaded yet: keep the colour the placeholder showed, so the hero doesn't flash geru
+    let rb = ''; try { rb = localStorage.getItem('rp-band') || ''; } catch {}
+    theme = {...theme, band: /^#[0-9a-f]{6}$/i.test(rb) ? rb : HERO_FIRST_BAND};
+  }
   const usedCats = CATS.filter(c => S.workshops.some(w => w.category===c));
   const groupWA = waLink(`Hi ${studioName()}! I'd like to know about private parties / group bookings.`);
 
