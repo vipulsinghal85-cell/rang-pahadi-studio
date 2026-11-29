@@ -1225,14 +1225,14 @@ const MK_RULES_HI = [
   'भुगतान चेक-इन पर: प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, सामग्री और मदद सहित। प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
 ];
 const MK_PRICE = [
-  'One price per person for each project, shown on its card. Materials and help included, with no clock running.',
+  'One price per person for each project, shown on its card. Materials and help included. Take as long as you need to finish it.',
   'Pay by UPI at check-in.',
   'Dropping children off? Each extra half hour after their project is \u20b9149, up to 2 hours in all.',
   'Groups of 5 or more: please reserve a table first.',
   'Birthday or office group? See Parties & groups below.',
 ];
 const MK_PRICE_HI = [
-  'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है। सामग्री और मदद सहित, कोई घड़ी नहीं चलती।',
+  'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है। सामग्री और मदद सहित। प्रोजेक्ट पूरा करने के लिए जितना समय चाहिए, लीजिए।',
   'भुगतान चेक-इन पर UPI से।',
   'बच्चों को छोड़ रहे हैं? प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
   '5 या उससे ज़्यादा लोग: टेबल पहले से रिज़र्व करें।',
@@ -1303,7 +1303,7 @@ function makerySection(){
     el('div',{class:'mk-moments'}, MK_MOMENTS.map(m => el('div',{class:'mk-moment'},
       el('span',{class:'mk-m-ic','aria-hidden':'true'}, m.ic),
       el('div',null, el('b',null, hi?m.hiT:m.t), el('p',null, hi?m.hiD:m.d))))),
-    el('details',{class:'mk-rules'},
+    el('details',{class:'mk-rules',open:true},
       el('summary',null, hi?'ड्रॉप-ऑफ़ के बुनियादी नियम':'Drop-off basics'),
       el('ul',null, (hi ? MK_RULES_HI : MK_RULES).map(r => el('li',null,r)))),
     el('h3',{class:'mk-menu-h'}, hi?'आज क्या बनाएँगे?':'What will you make today?'),
