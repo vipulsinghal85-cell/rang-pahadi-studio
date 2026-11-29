@@ -425,12 +425,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* ---- Colourful top: a six-colour paint stripe and menu pills in the workshop colours ---- */
 body::before{content:"";display:block;height:6px;background:linear-gradient(90deg,#9b3a22 0 16.66%,#e3a127 16.66% 33.33%,#23877c 33.33% 50%,#2b4a7a 50% 66.66%,#7357a4 66.66% 83.33%,#c8456a 83.33%)}
 .navlinks{gap:6px}
-.navlinks a{--c:#9b3a22;color:var(--c);background:color-mix(in srgb,var(--c) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 22%,transparent);border-radius:999px;padding:6px 13px;font-weight:700;transition:background .15s ease,color .15s ease,transform .15s ease}
-.navlinks a:nth-child(6n+2){--c:#2b4a7a}
-.navlinks a:nth-child(6n+3){--c:#86561a}
-.navlinks a:nth-child(6n+4){--c:#4e3a63}
-.navlinks a:nth-child(6n+5){--c:#2c5a50}
-.navlinks a:nth-child(6n){--c:#8a2d60}
+.navlinks a{--c:#9b3a22;--t:var(--c);color:var(--t);background:color-mix(in srgb,var(--c) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 26%,transparent);border-radius:999px;padding:6px 13px;font-weight:700;transition:background .15s ease,color .15s ease,transform .15s ease}
+/* each menu pill matches the colour of the section it opens */
+.navlinks a[href="#calendar"],.navlinks a[href="#faq"]{--c:#e3a127;--t:#8a5e08}
+.navlinks a[href="#about"]{--c:#7357a4}
+.navlinks a[href="#gallery"],.navlinks a[href="#artwork"]{--c:#c8456a;--t:#a8324f}
+.navlinks a[href="#commission"]{--c:#2f5240}
+.navlinks a[href="#try-aipan"]{--c:#3b78a8;--t:#2c6390}
+.navlinks a[href="#gift"]{--c:#9b3a22}
+.navlinks a[href="#makery"]{--c:#23877c;--t:#1d6f66}
+.navlinks a[href="#visit"]{--c:#6b4f3f}
 .navlinks a:hover,.navlinks a:focus-visible{color:#fff;background:var(--c);transform:translateY(-1px)}
 .lang-btn{border-color:transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(90deg,#9b3a22,#e3a127,#23877c,#2b4a7a,#7357a4,#c8456a) border-box;border:2px solid transparent}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .navlinks a{color:color-mix(in srgb,var(--c) 45%,#fff);background:color-mix(in srgb,var(--c) 30%,var(--surface))}}
