@@ -121,6 +121,7 @@
   function hide(b, remember){ b.remove(); if (remember) try { localStorage.setItem('rp-install-dismissed','1'); } catch(e){} }
   function banner(text, onGo){
     if (standalone || seen() || document.getElementById('rp-install')) return;
+    if (document.getElementById('rp-consent')) { setTimeout(function(){ banner(text, onGo); }, 2000); return; }   // wait until the cookie box is answered: both sit at the bottom
     var b = document.createElement('div'); b.id = 'rp-install'; b.setAttribute('role','dialog'); b.setAttribute('aria-label','Install the app');
     b.innerHTML = '<img src="icon-maskable-192.png" alt=""><span><b>Get the Rang Pahadi app</b>' + text + '</span>' + (onGo ? '<button class="go" type="button">Install</button>' : '') + '<button class="no" type="button" aria-label="Not now">✕</button>';
     if (onGo) b.querySelector('.go').onclick = function(){ onGo(); hide(b, false); };
