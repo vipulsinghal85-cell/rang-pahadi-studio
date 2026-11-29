@@ -396,7 +396,7 @@ function render(){
             el('span',{class:'eyebrow'}, picked ? catName(S.cat) : (st.city || 'Dehradun · Uttarakhand')),
             el('span',{class:'rule'}),
             el('span',{class:'deva',lang:'hi'},words.deva))),
-        el('h1',null, studioName()),
+        el('h1',null, colourName(studioName())),
         el('div',{class:'sub'}, S.lang==='hi' ? words.subHi : words.sub),
         el('p',{class:'lede'}, (S.lang==='hi' && st.taglineHi) ? st.taglineHi : (st.tagline || '')),
         el('ul',{class:'facts'}, t('facts').map(f => el('li',null,f))),
@@ -2287,6 +2287,16 @@ function festivalBanner(){
         el('button',{type:'button',class:'fest-close','aria-label':'Hide',onclick:()=>{ try { sessionStorage.setItem('rp-fest-hide', f.key); } catch {} render(); }},'×'))));
 }
 
+/* Hero title: each letter of the studio name in a bright version of a workshop colour (Aipan geru, painting blue,
+ * texture ochre, candle purple, handicraft teal, kids magenta), so it shows on every band.
+ * enhance.js later splits the title into letters; the same colours follow from CSS (.hero h1 .split-char). */
+function colourName(name){
+  const words = String(name).split(' '); let k = 0;
+  return words.flatMap((w, i) => {
+    const out = [...w].map(ch => el('span',{class:'hc'+(k++ % 6)}, ch));
+    return i < words.length - 1 ? [...out, ' '] : out;
+  });
+}
 /* enhance.js rebuilds the hero title, tagline and intro letter by letter. While it does, they are empty for a
  * frame or two and everything below jumps up and back. Holding their drawn height stops that jump. */
 function lockHeroText(){
