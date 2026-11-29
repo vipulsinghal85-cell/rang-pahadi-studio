@@ -328,6 +328,7 @@ function junkText_(t){
   if (letters.length < 2 || letters.length / chars.length < 0.5) return 'junk';
   if (chars.length >= 4 && new Set(letters.map(c => c.toLowerCase())).size < 3) return 'junk';
   if (/(.)\1{5,}/u.test(chars)) return 'junk';
+  if (/(\p{L}{2})\1{2,}|(\p{L}{3})\2/iu.test(chars)) return 'junk';   // asadadad, asdasd, lololol
   if (/qwert|asdf|zxcv|hjkl|sdfg|dfgh|fghj|ghjk|wert|erty|xcvb|cvbn|vbnm|uiop/i.test(s)) return 'junk';
   if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(s)) return 'junk';
   if (s.split(/\s+/).some(w => w.length > 25)) return 'junk';
