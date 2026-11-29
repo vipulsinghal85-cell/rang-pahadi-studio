@@ -319,12 +319,29 @@ function review_(d) {
 
 /* Website feedback from the strip above the footer: thumbs up or down, an optional comment, optional contact.
  * Counted in the daily summary email; a comment that asks for a reply (phone given) is also emailed straight away. */
+/* Junk check for free-text comments: same rules as junkText in app.js. */
+function junkText_(t){
+  const s = String(t||'').trim(); if (!s) return '';
+  if (/(https?:\/\/|www\.|\.(com|net|org|in|ru|xyz|top|info|biz|io|co)\b|@[a-z0-9-]+\.[a-z])/i.test(s)) return 'link';
+  const chars = s.replace(/\s/g,''), letters = chars.match(/\p{L}|\p{M}/gu) || [];
+  if (letters.length < 2 || letters.length / chars.length < 0.5) return 'junk';
+  if (chars.length >= 4 && new Set(letters.map(c => c.toLowerCase())).size < 3) return 'junk';
+  if (/(.)\1{5,}/u.test(chars)) return 'junk';
+  if (/qwert|asdf|zxcv|hjkl|sdfg|dfgh|fghj|ghjk|wert|erty|xcvb|cvbn|vbnm|uiop/i.test(s)) return 'junk';
+  if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(s)) return 'junk';
+  if (s.split(/\s+/).some(w => w.length > 25)) return 'junk';
+  if ((s.match(/\b[a-z]{6,}\b/gi) || []).some(w => !/[aeiouy]/i.test(w))) return 'junk';
+  return '';
+}
 function feedback_(d) {
   const rating = d.rating === 'up' ? '👍' : d.rating === 'down' ? '👎' : '';
   if (!rating) return { ok: false, error: 'missing', message: 'Please tap 👍 or 👎.' };
   if (limited_('feedback', 40, 3600)) return { ok: false, error: 'busy', message: 'Too many messages just now. Please try again later.' };
   const comment = clean_(d.comment, 600), name = clean_(d.name, 60), phone = phone_(d.phone);
   const ph = phone.replace(/\D/g, '').length >= 10 ? "'" + phone : '';
+  const jc = junkText_(comment);
+  if (jc) return { ok: false, error: 'junk', message: jc === 'link' ? 'Please leave out links and just write a few words.' : 'That doesn’t look like a real comment. Please write a few words, or leave it empty.' };
+  if (name && (junkText_(name) || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name))) return { ok: false, error: 'junk', message: 'Please enter your real name, or leave it empty.' };
   const sh = ensure_(SpreadsheetApp.getActive(), TAB.F, HEAD.Feedback);
   appendByHeader_(sh, { 'Created': new Date(), 'Rating': rating, 'Comment': comment, 'Name': name, 'Phone': ph, 'Done': false });
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Done')).insertCheckboxes();
