@@ -100,7 +100,18 @@ function gaCities_(s, day) {
       dimensionFilter: { orGroup: { expressions: ['try_aipan', 'try_texture'].map(v => ({ filter: { fieldName: 'eventName', stringFilter: { value: v } } })) } } }));
     return ['Where visitors came from (Google Analytics, approximate city):',
       `  Visitors: ${visits || 'no city data yet'}`, `  Tried Aipan or texture: ${tries || '-'}`, `  Colouring sheet downloads: ${sheets || '-'}`, ''];
-  } catch (e) { return ['(Could not read Google Analytics: ' + String(e.message || e).slice(0, 120) + ')', '']; }
+  } catch (e) { return ['(Could not read Google Analytics: ' + String(e.message || e).slice(0, 300) + ')', '']; }
+}
+/* Run this by hand in Apps Script (choose testAnalytics, then Run) to check Google Analytics access.
+ * The result appears in the Execution log. */
+function testAnalytics() {
+  const day = Utilities.formatDate(new Date(Date.now() - 864e5), 'Asia/Kolkata', 'yyyy-MM-dd');
+  const s = readSettings_();
+  try {
+    const r = AnalyticsData.Properties.runReport({ dateRanges: [{ startDate: day, endDate: day }], dimensions: [{ name: 'city' }],
+      metrics: [{ name: 'activeUsers' }] }, 'properties/' + String(s.gaPropertyId).replace(/\D/g, ''));
+    Logger.log('Working. Visitors by city yesterday: ' + JSON.stringify((r.rows || []).map(x => x.dimensionValues[0].value + ' ' + x.metricValues[0].value)));
+  } catch (e) { Logger.log('Error: ' + (e.message || e)); }
 }
 function maybeDailyDigest_() {
   const now = new Date(), hour = Number(Utilities.formatDate(now, 'Asia/Kolkata', 'H'));
