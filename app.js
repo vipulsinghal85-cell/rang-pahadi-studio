@@ -195,6 +195,40 @@ function ping(kind){
   if (kind !== 'visit') track('try_' + kind, {});   // Google Analytics too, once per session
   try { fetch(API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'ping', kind})}); } catch {}
 }
+/* Website feedback: a thumbs up/down strip above the footer, with an optional comment. Goes to the Sheet's Feedback tab. */
+function feedbackStrip(){
+  if (!API) return null;
+  const hi = S.lang==='hi';
+  const box = el('section',{class:'fb-strip',id:'feedback','aria-label':hi?'वेबसाइट पर राय':'Website feedback'});
+  let rating = '';
+  const comment = el('textarea',{rows:3,maxlength:600});
+  const name = el('input',{autocomplete:'name',maxlength:60,placeholder:hi?'नाम (ज़रूरी नहीं)':'Name (optional)'});
+  const phone = el('input',{inputmode:'tel',autocomplete:'tel',maxlength:15,placeholder:hi?'मोबाइल, अगर जवाब चाहिए (ज़रूरी नहीं)':'Mobile, if you’d like a reply (optional)'});
+  const err = el('div',{class:'err',role:'alert'});
+  const send = el('button',{type:'submit',class:'btn btn-primary btn-sm'}, hi?'भेजें':'Send');
+  const thumb = (v, ic, label) => el('button',{type:'button',class:'fb-thumb','aria-pressed':'false','aria-label':label,onclick:()=>pick(v)}, ic);
+  const up = thumb('up','👍', hi?'अच्छी लगी':'I like it'), down = thumb('down','👎', hi?'सुधार चाहिए':'Needs work');
+  const more = el('form',{class:'fb-more',hidden:true,novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
+      const ph = phone.value.replace(/\D/g,'');
+      if (ph && ph.length < 10) { err.textContent = hi?'10 अंकों का मोबाइल नंबर लिखिए, या खाली छोड़ दीजिए।':'Please enter a 10-digit mobile number, or leave it empty.'; return; }
+      send.disabled = true;
+      try {
+        const out = await api('feedback', {rating, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim()});
+        if (!out || !out.ok) throw new Error((out && out.message) || '');
+        box.replaceChildren(el('p',{class:'fb-thanks'}, hi?'धन्यवाद! आपकी राय हम तक पहुँच गई।':'Thank you! Your feedback has reached us.'));
+      } catch (x) { send.disabled = false; err.textContent = (x && x.message) || (hi?'अभी भेज नहीं पाए। कृपया थोड़ी देर बाद फिर कोशिश करें।':'Couldn’t send just now. Please try again in a moment.'); }
+    }},
+    comment, el('div',{class:'fb-row'}, name, phone),
+    el('p',{class:'privacy-note'}, hi?'हम यह सिर्फ़ वेबसाइट बेहतर बनाने के लिए इस्तेमाल करते हैं। ':'We use this only to improve the website. ', el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
+    err, el('div',{class:'fb-actions'}, send));
+  function pick(v){
+    rating = v; up.setAttribute('aria-pressed', String(v==='up')); down.setAttribute('aria-pressed', String(v==='down'));
+    comment.placeholder = v==='up' ? (hi?'क्या अच्छा लगा? (ज़रूरी नहीं)':'What did you like? (optional)') : (hi?'हम क्या सुधारें? (ज़रूरी नहीं)':'What should we fix? (optional)');
+    more.hidden = false; comment.focus({preventScroll:true});
+  }
+  box.append(el('div',{class:'fb-ask'}, el('b',null, hi?'हमारी वेबसाइट कैसी लगी?':'How do you find our website?'), el('div',{class:'fb-thumbs'}, up, down)), more);
+  return box;
+}
 async function api(action, data){
   const res = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data})});
   const out = await res.json();
@@ -378,6 +412,7 @@ function render(){
       // left column: Parties & groups, then (from enhance.js) How booking works, then the thought for today; right: Visit & pay
       el('div',{class:'split',id:'groups'}, el('div',{class:'g-left'}, groupsPanel(groupWA), quoteSection()), visitPanel(st))
     ),
+    feedbackStrip(),
     el('footer',null, el('div',{class:'wrap'},
       el('span',null, `© ${new Date().getFullYear()} ${studioName()} · ${st.city||'Dehradun, Uttarakhand'}`),
       igUrl() ? el('a',{class:'footer-ig',href:igUrl(),target:'_blank',rel:'noopener'}, igIcon(), ' ', igHandle()) : null,
@@ -1479,6 +1514,19 @@ function buildAipan(){
 @media (max-width:520px){#rp-consent{left:10px;right:10px;bottom:10px;max-width:none}}
 .privacy-note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 .footer-legal{font-size:13px}.footer-legal a{color:inherit}
+.fb-strip{max-width:640px;margin:10px auto 34px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-sizing:border-box;width:calc(100% - 32px)}
+.fb-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fb-ask b{font-size:15.5px}
+.fb-thumbs{display:flex;gap:10px}
+.fb-thumb{width:48px;height:48px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-size:22px;cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.fb-thumb:hover{transform:translateY(-2px)}
+.fb-thumb[aria-pressed="true"]{border-color:var(--teal);background:rgba(35,135,124,.12)}
+.fb-more{margin-top:14px;display:grid;gap:10px}
+.fb-more textarea,.fb-more input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.fb-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.fb-row{grid-template-columns:1fr}}
+.fb-actions{display:flex;justify-content:flex-end}
+.fb-thanks{margin:0;text-align:center;font-weight:700;color:var(--teal)}
 .linklike{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 `; document.head.appendChild(st); })();
 
