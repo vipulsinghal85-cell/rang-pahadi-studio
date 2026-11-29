@@ -513,8 +513,8 @@ html,body{overflow-x:clip}
 .hero-place{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
 .hero-place .eyebrow{opacity:1;letter-spacing:.14em}
 .hero-place .rule{display:block;width:56px;height:2px;background:#ffd27a;border-radius:2px}
-.hero-place .deva{font-size:34px;line-height:1.1;color:#ffd27a;opacity:1}
-@media (max-width:760px){.hero-id{gap:16px}.hero-place{gap:8px}.hero-place .eyebrow{font-size:12px}.hero-place .deva{font-size:30px}}
+.hero-place .deva{font-size:38px;line-height:1.25;color:#ffd27a;opacity:1;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+@media (max-width:760px){.hero-id{gap:16px}.hero-place{gap:8px}.hero-place .eyebrow{font-size:12px}.hero-place .deva{font-size:32px}}
 /* confetti of paint dots on the hero */
 .band::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.85;
   background:
