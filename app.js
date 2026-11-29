@@ -195,6 +195,22 @@ function ping(kind){
   if (kind !== 'visit') track('try_' + kind, {});   // Google Analytics too, once per session
   try { fetch(API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'ping', kind})}); } catch {}
 }
+/* Junk check for free-text comments (same rules in Code.gs). Returns '' if the text looks real, else 'link' or 'junk'.
+ * Catches links, keyboard mashing (asdfgh, qwerty), one repeated letter (aaaa), mostly numbers or symbols, and very long
+ * unbroken strings. Hindi and Hinglish pass. */
+function junkText(t){
+  const s = String(t||'').trim(); if (!s) return '';
+  if (/(https?:\/\/|www\.|\.(com|net|org|in|ru|xyz|top|info|biz|io|co)\b|@[a-z0-9-]+\.[a-z])/i.test(s)) return 'link';
+  const chars = s.replace(/\s/g,''), letters = chars.match(/\p{L}|\p{M}/gu) || [];
+  if (letters.length < 2 || letters.length / chars.length < 0.5) return 'junk';
+  if (chars.length >= 4 && new Set(letters.map(c => c.toLowerCase())).size < 3) return 'junk';
+  if (/(.)\1{5,}/u.test(chars)) return 'junk';
+  if (/qwert|asdf|zxcv|hjkl|sdfg|dfgh|fghj|ghjk|wert|erty|xcvb|cvbn|vbnm|uiop/i.test(s)) return 'junk';
+  if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(s)) return 'junk';
+  if (s.split(/\s+/).some(w => w.length > 25)) return 'junk';
+  if ((s.match(/\b[a-z]{6,}\b/gi) || []).some(w => !/[aeiouy]/i.test(w))) return 'junk';
+  return '';
+}
 /* Website feedback: a thumbs up/down strip above the footer, with an optional comment. Goes to the Sheet's Feedback tab. */
 function feedbackStrip(){
   if (!API) return null;
@@ -204,22 +220,26 @@ function feedbackStrip(){
   const comment = el('textarea',{rows:3,maxlength:600,'aria-label':hi?'आपकी राय':'Your comments',placeholder:hi?'अपनी राय लिखिए: क्या अच्छा लगा, या हम क्या सुधारें?':'Write your comments: what you liked, or what we should improve'});
   const name = el('input',{autocomplete:'name',maxlength:60,placeholder:hi?'नाम (ज़रूरी नहीं)':'Name (optional)'});
   const phone = el('input',{inputmode:'tel',autocomplete:'tel',maxlength:15,placeholder:hi?'मोबाइल, अगर जवाब चाहिए (ज़रूरी नहीं)':'Mobile, if you’d like a reply (optional)'});
-  const err = el('div',{class:'err',role:'alert'});
+  const err = el('div',{class:'err',role:'alert'}), hp = honeypot();
   const send = el('button',{type:'submit',class:'btn btn-primary btn-sm'}, hi?'भेजें':'Send');
   const thumb = (v, ic, label) => el('button',{type:'button',class:'fb-thumb','aria-pressed':'false','aria-label':label,onclick:()=>pick(v)}, ic);
   const up = thumb('up','👍', hi?'अच्छी लगी':'I like it'), down = thumb('down','👎', hi?'सुधार चाहिए':'Needs work');
   const more = el('form',{class:'fb-more',novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
       if (!rating) { err.textContent = hi?'पहले ऊपर 👍 या 👎 दबाइए।':'Please tap 👍 or 👎 above first.'; return; }
+      const jc = junkText(comment.value), jn = name.value.trim() && (junkText(name.value) || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name.value.trim()));
+      if (jc === 'link') { err.textContent = hi?'कृपया लिंक न डालें, बस कुछ शब्द लिखिए।':'Please leave out links and just write a few words.'; return; }
+      if (jc) { err.textContent = hi?'यह असली राय जैसी नहीं लगती। कुछ शब्द लिखिए या खाली छोड़ दीजिए।':'That doesn’t look like a real comment. Please write a few words, or leave it empty.'; return; }
+      if (jn) { err.textContent = hi?'कृपया अपना असली नाम लिखिए, या खाली छोड़ दीजिए।':'Please enter your real name, or leave it empty.'; return; }
       const ph = phone.value.replace(/\D/g,'');
       if (ph && ph.length < 10) { err.textContent = hi?'10 अंकों का मोबाइल नंबर लिखिए, या खाली छोड़ दीजिए।':'Please enter a 10-digit mobile number, or leave it empty.'; return; }
       send.disabled = true;
       try {
-        const out = await api('feedback', {rating, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim()});
+        const out = await api('feedback', {rating, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim(), website: hp.value});
         if (!out || !out.ok) throw new Error((out && out.message) || '');
         box.replaceChildren(el('p',{class:'fb-thanks'}, hi?'धन्यवाद! आपकी राय हम तक पहुँच गई।':'Thank you! Your feedback has reached us.'));
       } catch (x) { send.disabled = false; err.textContent = (x && x.message) || (hi?'अभी भेज नहीं पाए। कृपया थोड़ी देर बाद फिर कोशिश करें।':'Couldn’t send just now. Please try again in a moment.'); }
     }},
-    comment, el('div',{class:'fb-row'}, name, phone),
+    comment, el('div',{class:'fb-row'}, name, phone), hp,
     el('p',{class:'privacy-note'}, hi?'हम यह सिर्फ़ वेबसाइट बेहतर बनाने के लिए इस्तेमाल करते हैं। ':'We use this only to improve the website. ', el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
     err, el('div',{class:'fb-actions'}, send));
   function pick(v){
