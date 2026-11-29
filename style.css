@@ -381,3 +381,26 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .seo-hero .h1-like{font-family:var(--display);text-wrap:balance;font-size:clamp(46px,7.6vw,96px);font-weight:800;letter-spacing:-.025em;line-height:.95;margin:14px 0 0}
 .seo-hero .hero{grid-template-columns:1fr}
 .seo-hero .hero-place{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}.seo-hero .rule{width:36px;height:1.5px;background:currentColor;opacity:.5}
+
+/* Hero title colours: bright versions of the six workshop colours (see colourName in app.js) */
+:root{--hc0:#ff9a76;--hc1:#8fbaff;--hc2:#f5bf5c;--hc3:#cfa8f5;--hc4:#6fdcc3;--hc5:#ff8fc9}
+.hero h1,.seo-hero .h1-like{text-shadow:0 2px 0 rgba(0,0,0,.12)}
+.hc0{color:var(--hc0)}.hc1{color:var(--hc1)}.hc2{color:var(--hc2)}.hc3{color:var(--hc3)}.hc4{color:var(--hc4)}.hc5{color:var(--hc5)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+1){color:var(--hc0)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+2){color:var(--hc1)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+3){color:var(--hc2)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+4){color:var(--hc3)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+5){color:var(--hc4)}
+.hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n){color:var(--hc5)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n+1){color:var(--hc4)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n+2){color:var(--hc5)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n+3){color:var(--hc0)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n+4){color:var(--hc1)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n+5){color:var(--hc2)}
+.hero h1 .split-parent>span:nth-of-type(2) .split-char:nth-child(6n){color:var(--hc3)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+1){color:var(--hc4)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+2){color:var(--hc5)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+3){color:var(--hc0)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+4){color:var(--hc1)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+5){color:var(--hc2)}
+.hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n){color:var(--hc3)}
