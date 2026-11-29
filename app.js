@@ -2033,9 +2033,9 @@ function openQuiz(){
     if (i >= Q.length) return result();
     const q = Q[i];
     if (q.k==='what' && (ans.who==='kid')) return step(i+2);
-    body.replaceChildren(el('div',{class:'eyebrow',style:'color:var(--geru);opacity:1'}, `${i+1} / 3`), el('h2',{style:'margin:6px 0 16px'}, q.q),
+    body.replaceChildren(...[el('div',{class:'eyebrow',style:'color:var(--geru);opacity:1'}, `${i+1} / 3`), el('h2',{style:'margin:6px 0 16px'}, q.q),
       el('div',{class:'quiz-opts'}, q.o.map(([v,l]) => el('button',{type:'button',class:'quiz-opt'+(ans[q.k]===v?' on':''),onclick:()=>{ ans[q.k]=v; hist.push(i); step(i+1); }}, l))),
-      hist.length ? el('div',{class:'quiz-nav'}, back()) : null);
+      hist.length ? el('div',{class:'quiz-nav'}, back()) : null].filter(Boolean));
   };
   const result = () => {
     const cat = ans.who==='kid' ? 'Kids' : (ans.what || 'Traditional Indian art');
