@@ -1225,14 +1225,16 @@ const MK_RULES_HI = [
   'भुगतान चेक-इन पर: प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, सामग्री और मदद सहित। प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
 ];
 const MK_PRICE = [
-  'One price per person for each project, shown on its card. Materials and help included. Take as long as you need to finish it.',
+  'One price per person for each project, shown on its card, materials and help included.',
+  'Each project includes up to 2 hours at the table, so two projects give up to 4 hours. After that it\u2019s \u20b9149 per extra half hour.',
   'Pay by UPI at check-in.',
   'Dropping children off? Each extra half hour after their project is \u20b9149, up to 2 hours in all.',
   'Groups of 5 or more: please reserve a table first.',
   'Birthday or office group? See Parties & groups below.',
 ];
 const MK_PRICE_HI = [
-  'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है। सामग्री और मदद सहित। प्रोजेक्ट पूरा करने के लिए जितना समय चाहिए, लीजिए।',
+  'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सामग्री और मदद सहित।',
+  'हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है, यानी दो प्रोजेक्ट पर 4 घंटे तक। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।',
   'भुगतान चेक-इन पर UPI से।',
   'बच्चों को छोड़ रहे हैं? प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
   '5 या उससे ज़्यादा लोग: टेबल पहले से रिज़र्व करें।',
@@ -1249,7 +1251,7 @@ function makeryFaqItems(){
     ['द मेकरी, कार्यशाला से कैसे अलग है?','कार्यशाला एक तय तारीख़ और समय पर होती है, जिसमें पूरा ग्रुप कलाकार के साथ एक ही चीज़ बनाता है। द मेकरी में आप जब चाहें आइए, एक छोटा प्रोजेक्ट चुनिए और अपनी रफ़्तार से बनाइए। हर प्रोजेक्ट की एक तय कीमत।'],
     ['कब और कहाँ खुला है?', when],
     ['क्या पहले से बुक करना होगा?','नहीं, सीधे आ जाइए। 5 या उससे ज़्यादा लोगों के लिए टेबल पहले से रिज़र्व करें।'],
-    ['कीमत कैसे लगती है?','हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सारी सामग्री सहित: कैनवास, रंग, ब्रश, वैक्स, एप्रन। जितना समय चाहिए लीजिए। भुगतान चेक-इन पर UPI से।'],
+    ['कीमत कैसे लगती है?','हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सारी सामग्री सहित: कैनवास, रंग, ब्रश, वैक्स, एप्रन। हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 4 घंटे तक); उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149। भुगतान चेक-इन पर UPI से।'],
     ['क्या बच्चों को छोड़कर जा सकते हैं?','हाँ, 6 साल और उससे बड़े बच्चों को 2 घंटे तक छोड़ सकते हैं। चेक-इन पर छोड़ने वाले का मोबाइल नंबर लेते हैं और बच्चे सिर्फ़ उसी को सौंपे जाते हैं। छोटे बच्चे किसी बड़े के साथ आएँ जो साथ रुके। प्रोजेक्ट की कीमत में प्रोजेक्ट का समय शामिल है; उसके बाद हर आधे घंटे के \u20b9149।'],
     ['क्या बुज़ुर्ग या बड़े भी आ सकते हैं?','बिल्कुल। द मेकरी हर उम्र के लिए है। चलने-फिरने या सुनने से जुड़ी कोई ज़रूरत हो तो बताइए, हम आराम से बैठा देंगे और मदद करेंगे।'],
     ['क्या पेंटिंग आनी चाहिए?','नहीं। हर प्रोजेक्ट में हमारी टीम कदम-दर-कदम मदद करती है।'],
@@ -1258,7 +1260,7 @@ function makeryFaqItems(){
     ['How is The Makery different from a workshop?','A workshop runs on a set date and time, with the whole group making the same piece alongside the artist. At The Makery you walk in when it suits you, pick a small project and make it at your own pace. You pay one price per project.'],
     ['When and where is it open?', when],
     ['Do I need to book?','No, just walk in. For groups of 5 or more, reserve a table first.'],
-    ['How does pricing work?','One price per person for each project, shown on its card, with all materials included: canvas, colours, brushes, wax and aprons. Take as long as you need. Pay by UPI at check-in.'],
+    ['How does pricing work?','One price per person for each project, shown on its card, with all materials included: canvas, colours, brushes, wax and aprons. Each project includes up to 2 hours at the table (two projects, up to 4 hours); after that it\u2019s \u20b9149 per extra half hour. Pay by UPI at check-in.'],
     ['Can I drop off my children?','Yes. Children 6 and older can stay for up to 2 hours. At check-in we take the mobile number of the person dropping off, and children are handed back only to them. Younger children are welcome with an adult who stays. The project price covers their project; extra time after it is \u20b9149 per half hour.'],
     ['Can adults and elders join?','Of course. The Makery is for every age. Tell us about any mobility or hearing needs and we’ll seat and help them comfortably.'],
     ['Do I need to know how to paint?','No. Our team helps you step by step with every project.'],
