@@ -1890,6 +1890,8 @@ function openModal(node, size){
   if (foot && !form.querySelector('.privacy-note')) form.insertBefore(el('p',{class:'privacy-note'},
     S.lang==='hi' ? 'आपकी जानकारी सिर्फ़ इसी अनुरोध के लिए इस्तेमाल होती है। ' : 'We use these details only for this request and never share them. ',
     el('a',{href:'privacy.html',target:'_blank',rel:'noopener'}, S.lang==='hi'?'गोपनीयता नीति':'Privacy policy')), foot);
+  if (node.classList.contains('modal') && !node.querySelector('.modal-x'))   // every popup gets a visible × to close it
+    node.prepend(el('button',{type:'button',class:'modal-x','aria-label':S.lang==='hi'?'बंद करें':'Close',onclick:closeModal}, '×'));
   document.getElementById('modalRoot').replaceChildren(ov);
   document.documentElement.classList.add('modal-open');   // the page behind stays still while a popup is open
   const f = node.querySelector('input:not([tabindex="-1"]),select,textarea,button'); if (f) f.focus({preventScroll:true});
