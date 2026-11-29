@@ -222,7 +222,8 @@ function feedbackStrip(){
   const name = el('input',{autocomplete:'name',maxlength:60,placeholder:hi?'नाम (ज़रूरी नहीं)':'Name (optional)'});
   const phone = el('input',{inputmode:'tel',autocomplete:'tel',maxlength:15,placeholder:hi?'मोबाइल, अगर जवाब चाहिए (ज़रूरी नहीं)':'Mobile, if you’d like a reply (optional)'});
   const err = el('div',{class:'err',role:'alert'}), hp = honeypot();
-  const send = el('button',{type:'submit',class:'btn btn-primary btn-sm'}, hi?'भेजें':'Send');
+  const send = el('button',{type:'submit',class:'btn btn-primary fb-send'}, hi?'राय भेजें →':'Send feedback →');
+  const mood = el('p',{class:'fb-mood','aria-live':'polite',hidden:true});
   const nums = Array.from({length:11}, (_, n) => el('button',{type:'button',class:'fb-num '+(n<=6?'det':n<=8?'pas':'pro'),'aria-pressed':'false',
     'aria-label':(hi?'अंक ':'Score ')+n,onclick:()=>pick(n)}, String(n)));
   const more = el('form',{class:'fb-more',novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
@@ -237,7 +238,7 @@ function feedbackStrip(){
       try {
         const out = await api('feedback', {score, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim(), website: hp.value});
         if (!out || !out.ok) throw new Error((out && out.message) || '');
-        box.replaceChildren(el('p',{class:'fb-thanks'}, hi?'धन्यवाद! आपकी राय हम तक पहुँच गई।':'Thank you! Your feedback has reached us.'));
+        box.replaceChildren(el('div',{class:'fb-thanks'}, el('span',{class:'fb-thanks-ic','aria-hidden':'true'},'🙏'), el('h3',null, hi?'धन्यवाद!':'Thank you!'), el('p',null, hi?'आपकी राय हम तक पहुँच गई। इससे हमें बेहतर बनने में मदद मिलती है।':'Your feedback has reached us. It helps us get better.')));
       } catch (x) { send.disabled = false; err.textContent = (x && x.message) || (hi?'अभी भेज नहीं पाए। कृपया थोड़ी देर बाद फिर कोशिश करें।':'Couldn’t send just now. Please try again in a moment.'); }
     }},
     comment, el('div',{class:'fb-row'}, name, phone), hp,
@@ -249,11 +250,19 @@ function feedbackStrip(){
       : n <= 8 ? (hi?'10 देने के लिए हम क्या बेहतर करें? (ज़रूरी नहीं)':'What would make it a 10? (optional)')
       : (hi?'सबसे अच्छा क्या लगा? (ज़रूरी नहीं)':'What did you like most? (optional)');
     err.textContent = '';
+    const m = n <= 6 ? ['😔', hi?'यह सुनकर अफ़सोस हुआ। बताइए हम क्या सुधारें।':'Sorry to hear that. Tell us what to improve.', 'det']
+      : n <= 8 ? ['🙂', hi?'धन्यवाद! 10 तक पहुँचने के लिए क्या चाहिए?':'Thank you! What would make it a 10?', 'pas']
+      : ['😍', hi?'बहुत बढ़िया! सबसे अच्छा क्या लगा?':'Wonderful! What did you like most?', 'pro'];
+    mood.hidden = false; mood.className = 'fb-mood ' + m[2]; mood.replaceChildren(el('span',{class:'fb-mood-ic','aria-hidden':'true'}, m[0]), m[1]);
   }
   box.append(el('div',{class:'fb-ask'},
-    el('b',null, hi?'आप Rang Pahadi Studio को किसी दोस्त या परिवार वाले को सुझाने की कितनी संभावना रखते हैं?':'How likely are you to recommend Rang Pahadi Studio to a friend or family member?'),
+    el('p',{class:'fb-eyebrow'}, hi?'आपकी राय':'Your say'),
+    el('h3',{class:'fb-q'}, hi?'आप Rang Pahadi Studio को किसी दोस्त या परिवार वाले को सुझाने की कितनी संभावना रखते हैं?':'How likely are you to recommend Rang Pahadi Studio to a friend or family member?'),
+    el('p',{class:'fb-sub'}, hi?'बस 10 सेकंड। टिप्पणी लिखना ज़रूरी नहीं।':'Takes 10 seconds. Comments are optional.'),
     el('div',{class:'fb-scale',role:'group','aria-label':hi?'0 से 10 तक':'0 to 10'}, nums),
-    el('div',{class:'fb-ends'}, el('span',null, hi?'0 = बिल्कुल नहीं':'0 = Not at all likely'), el('span',null, hi?'10 = ज़रूर':'10 = Extremely likely'))), more);
+    el('div',{class:'fb-meter','aria-hidden':'true'}),
+    el('div',{class:'fb-ends'}, el('span',null, hi?'😞 बिल्कुल नहीं':'😞 Not at all likely'), el('span',null, hi?'ज़रूर 😍':'Extremely likely 😍')),
+    mood), more);
   return box;
 }
 async function api(action, data){
@@ -1541,22 +1550,43 @@ function buildAipan(){
 @media (max-width:520px){#rp-consent{left:10px;right:10px;bottom:10px;max-width:none}}
 .privacy-note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 .footer-legal{font-size:13px}.footer-legal a{color:inherit}
-.fb-strip{max-width:640px;margin:10px auto 34px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-sizing:border-box;width:calc(100% - 32px)}
+.fb-strip{position:relative;overflow:hidden;max-width:720px;width:calc(100% - 32px);box-sizing:border-box;margin:16px auto 40px;padding:28px 26px 22px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(120% 80% at 100% 0%,rgba(227,161,39,.14),transparent 55%),radial-gradient(90% 70% at 0% 0%,rgba(155,58,34,.10),transparent 60%),var(--surface);box-shadow:0 18px 40px -22px rgba(60,30,15,.35)}
+.fb-strip::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--geru),var(--marigold),var(--teal))}
 .fb-ask{display:grid;gap:10px}
-.fb-ask b{font-size:15.5px;line-height:1.35}
-.fb-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-.fb-num{height:42px;min-width:0;padding:0;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .12s ease,background .12s ease}
-.fb-num:hover{transform:translateY(-2px)}
-.fb-num.det[aria-pressed="true"]{background:#d9534f;border-color:#d9534f;color:#fff}
-.fb-num.pas[aria-pressed="true"]{background:#e3a127;border-color:#e3a127;color:#fff}
-.fb-num.pro[aria-pressed="true"]{background:#23877c;border-color:#23877c;color:#fff}
-.fb-ends{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
-.fb-more{margin-top:14px;display:grid;gap:10px}
-.fb-more textarea,.fb-more input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.fb-eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--geru)}
+.fb-q{margin:0;font-family:var(--display);font-size:clamp(19px,2.4vw,23px);line-height:1.25;color:var(--ink)}
+.fb-sub{margin:-2px 0 6px;font-size:14px;color:var(--muted)}
+.fb-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.fb-num{height:46px;min-width:0;padding:0;border-radius:12px;border:1.5px solid transparent;font:inherit;font-weight:800;font-size:16px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,color .15s ease}
+.fb-num.det{background:rgba(217,83,79,.10);color:#b23b36}
+.fb-num.pas{background:rgba(227,161,39,.16);color:#9a6a0b}
+.fb-num.pro{background:rgba(35,135,124,.13);color:#1d6f66}
+.fb-num:hover{transform:translateY(-3px);box-shadow:0 8px 16px -8px rgba(0,0,0,.35)}
+.fb-num:focus-visible{outline:3px solid var(--marigold);outline-offset:2px}
+.fb-num[aria-pressed="true"]{color:#fff;transform:translateY(-3px) scale(1.06);box-shadow:0 10px 20px -8px rgba(0,0,0,.4)}
+.fb-num.det[aria-pressed="true"]{background:#d9534f}
+.fb-num.pas[aria-pressed="true"]{background:#e3a127}
+.fb-num.pro[aria-pressed="true"]{background:#23877c}
+.fb-meter{height:5px;border-radius:999px;background:linear-gradient(90deg,#d9534f 0%,#e9846a 40%,#e3a127 64%,#23877c 82%);opacity:.75;margin-top:2px}
+.fb-ends{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.fb-mood{display:flex;align-items:center;gap:10px;margin:4px 0 0;padding:10px 14px;border-radius:14px;font-weight:700;font-size:15px;animation:fbIn .25s ease}
+.fb-mood.det{background:rgba(217,83,79,.10);color:#b23b36}
+.fb-mood.pas{background:rgba(227,161,39,.16);color:#8a5e08}
+.fb-mood.pro{background:rgba(35,135,124,.13);color:#1d6f66}
+.fb-mood-ic{font-size:22px}
+@keyframes fbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fb-more{margin-top:16px;display:grid;gap:10px}
+.fb-more textarea,.fb-more input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.fb-more textarea{min-height:96px;resize:vertical}
+.fb-more textarea:focus,.fb-more input:focus{outline:none;border-color:var(--teal);background:var(--surface);box-shadow:0 0 0 4px rgba(35,135,124,.15)}
 .fb-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:520px){.fb-row{grid-template-columns:1fr}.fb-scale{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fb-num{height:44px}}
 .fb-actions{display:flex;justify-content:flex-end}
-.fb-thanks{margin:0;text-align:center;font-weight:700;color:var(--teal)}
+.fb-send{border-radius:999px;padding:12px 24px;font-size:15px;box-shadow:0 10px 20px -10px rgba(155,58,34,.7)}
+.fb-thanks{display:grid;justify-items:center;gap:4px;text-align:center;padding:8px 0 4px;animation:fbIn .3s ease}
+.fb-thanks-ic{font-size:40px}
+.fb-thanks h3{margin:0;font-family:var(--display);font-size:22px;color:var(--teal)}
+.fb-thanks p{margin:0;color:var(--muted)}
+@media (max-width:520px){.fb-strip{padding:24px 18px 18px}.fb-row{grid-template-columns:1fr}.fb-scale{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.fb-num{height:46px}.fb-meter{display:none}.fb-send{width:100%}}
 .linklike{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 `; document.head.appendChild(st); })();
 
