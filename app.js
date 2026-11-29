@@ -201,14 +201,15 @@ function feedbackStrip(){
   const hi = S.lang==='hi';
   const box = el('section',{class:'fb-strip',id:'feedback','aria-label':hi?'वेबसाइट पर राय':'Website feedback'});
   let rating = '';
-  const comment = el('textarea',{rows:3,maxlength:600});
+  const comment = el('textarea',{rows:3,maxlength:600,'aria-label':hi?'आपकी राय':'Your comments',placeholder:hi?'अपनी राय लिखिए: क्या अच्छा लगा, या हम क्या सुधारें?':'Write your comments: what you liked, or what we should improve'});
   const name = el('input',{autocomplete:'name',maxlength:60,placeholder:hi?'नाम (ज़रूरी नहीं)':'Name (optional)'});
   const phone = el('input',{inputmode:'tel',autocomplete:'tel',maxlength:15,placeholder:hi?'मोबाइल, अगर जवाब चाहिए (ज़रूरी नहीं)':'Mobile, if you’d like a reply (optional)'});
   const err = el('div',{class:'err',role:'alert'});
   const send = el('button',{type:'submit',class:'btn btn-primary btn-sm'}, hi?'भेजें':'Send');
   const thumb = (v, ic, label) => el('button',{type:'button',class:'fb-thumb','aria-pressed':'false','aria-label':label,onclick:()=>pick(v)}, ic);
   const up = thumb('up','👍', hi?'अच्छी लगी':'I like it'), down = thumb('down','👎', hi?'सुधार चाहिए':'Needs work');
-  const more = el('form',{class:'fb-more',hidden:true,novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
+  const more = el('form',{class:'fb-more',novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
+      if (!rating) { err.textContent = hi?'पहले ऊपर 👍 या 👎 दबाइए।':'Please tap 👍 or 👎 above first.'; return; }
       const ph = phone.value.replace(/\D/g,'');
       if (ph && ph.length < 10) { err.textContent = hi?'10 अंकों का मोबाइल नंबर लिखिए, या खाली छोड़ दीजिए।':'Please enter a 10-digit mobile number, or leave it empty.'; return; }
       send.disabled = true;
@@ -224,7 +225,7 @@ function feedbackStrip(){
   function pick(v){
     rating = v; up.setAttribute('aria-pressed', String(v==='up')); down.setAttribute('aria-pressed', String(v==='down'));
     comment.placeholder = v==='up' ? (hi?'क्या अच्छा लगा? (ज़रूरी नहीं)':'What did you like? (optional)') : (hi?'हम क्या सुधारें? (ज़रूरी नहीं)':'What should we fix? (optional)');
-    more.hidden = false; comment.focus({preventScroll:true});
+    err.textContent = '';
   }
   box.append(el('div',{class:'fb-ask'}, el('b',null, hi?'हमारी वेबसाइट कैसी लगी?':'How do you find our website?'), el('div',{class:'fb-thumbs'}, up, down)), more);
   return box;
