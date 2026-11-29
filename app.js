@@ -1191,11 +1191,11 @@ function visitPanel(st){
 /* ======================================================== The Makery (walk-in making) */
 const MAKERY_DEFAULT = [   // shown if the Sheet's Makery tab can't load; same as the tab's rows. price = ₹ per person per project, materials included
   {name:'Paint a mini canvas', description:'A mountain sunset in acrylics, guided step by step.', includes:'6×6 inch canvas, acrylic colours, brushes, palette, apron', price:449, mins:60, ages:'5+'},
-  {name:'Aipan coaster pair', description:'Kumaoni Aipan patterns in geru red and white on two coasters.', includes:'2 wooden coasters, geru and white paint, fine brushes, sealant', price:449, mins:60, ages:'8+'},
+  {name:'Aipan coaster pair', description:'Kumaoni Aipan patterns in geru red and white on two coasters.', includes:'2 wooden coasters, geru and white paint, fine brushes, sealant', price:499, mins:75, ages:'8+'},
   {name:'Decorate a pillar candle', description:'Pressed flowers, napkin art and gold details.', includes:'2×4 inch pillar candle, printed napkins, dried flowers, glue, gold pen', price:449, mins:45, ages:'8+'},
-  {name:'Pour a scented soy candle', description:'Pick a scent and pour your own candle. Ready to carry home in about an hour.', includes:'Soy wax, fragrance oil, glass jar with lid, cotton wick, label', price:599, mins:60, ages:'12+'},
-  {name:'Texture art mini canvas', description:'Raised palette-knife flowers you can feel.', includes:'6×6 inch canvas, texture paste, palette knives, acrylic colours, apron', price:649, mins:75, ages:'12+'},
-  {name:"Kids' wooden ornament", description:'A wooden star, heart or animal to hang at home.', includes:'Wooden shape, kid-safe colours, brushes, ribbon', price:299, mins:30, ages:'4+'},
+  {name:'Pour a scented soy candle', description:'Pick a scent and pour your own candle in about 45 minutes. It sets in 2 to 3 hours, so collect it before we close or the next day. Light it after a week.', includes:'Soy wax, fragrance oil, glass jar with lid, cotton wick, label', price:599, mins:45, ages:'12+'},
+  {name:'Texture art mini canvas', description:'Raised palette-knife flowers you can feel.', includes:'6×6 inch canvas, texture paste, palette knives, acrylic colours, apron', price:649, mins:90, ages:'12+'},
+  {name:"Kids' wooden ornament", description:'A wooden star, heart or animal to hang at home.', includes:'Wooden shape, kid-safe colours, brushes, ribbon', price:349, mins:45, ages:'4+'},
 ];
 const MK_ICONS = [['texture','🖌️'],['aipan','🪔'],['coaster','🪔'],['candle','🕯️'],['canvas','🎨'],['ornament','⭐'],['tote','👜'],['print','👜'],['clay','🏺'],['pot','🏺']];
 const MK_MOMENTS = [
@@ -1226,7 +1226,7 @@ const MK_RULES_HI = [
 ];
 const MK_PRICE = [
   'One price per person for each project, shown on its card, materials and help included.',
-  'Each project includes up to 2 hours at the table, so two projects give up to 4 hours. After that it\u2019s \u20b9149 per extra half hour.',
+  'Each project includes up to 1½ hours at the table, so two projects give up to 3 hours. After that it\u2019s \u20b9149 per extra half hour.',
   'Pay by UPI at check-in.',
   'Dropping children off? Each extra half hour after their project is \u20b9149, up to 2 hours in all.',
   'Groups of 5 or more: please reserve a table first.',
@@ -1234,7 +1234,7 @@ const MK_PRICE = [
 ];
 const MK_PRICE_HI = [
   'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सामग्री और मदद सहित।',
-  'हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है, यानी दो प्रोजेक्ट पर 4 घंटे तक। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।',
+  'हर प्रोजेक्ट के साथ टेबल पर डेढ़ घंटे तक का समय शामिल है, यानी दो प्रोजेक्ट पर 3 घंटे तक। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।',
   'भुगतान चेक-इन पर UPI से।',
   'बच्चों को छोड़ रहे हैं? प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
   '5 या उससे ज़्यादा लोग: टेबल पहले से रिज़र्व करें।',
@@ -1251,20 +1251,20 @@ function makeryFaqItems(){
     ['द मेकरी, कार्यशाला से कैसे अलग है?','कार्यशाला एक तय तारीख़ और समय पर होती है, जिसमें पूरा ग्रुप कलाकार के साथ एक ही चीज़ बनाता है। द मेकरी में आप जब चाहें आइए, एक छोटा प्रोजेक्ट चुनिए और अपनी रफ़्तार से बनाइए। हर प्रोजेक्ट की एक तय कीमत।'],
     ['कब और कहाँ खुला है?', when],
     ['क्या पहले से बुक करना होगा?','नहीं, सीधे आ जाइए। 5 या उससे ज़्यादा लोगों के लिए टेबल पहले से रिज़र्व करें।'],
-    ['कीमत कैसे लगती है?','हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सारी सामग्री सहित: कैनवास, रंग, ब्रश, वैक्स, एप्रन। हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 4 घंटे तक); उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149। भुगतान चेक-इन पर UPI से।'],
+    ['कीमत कैसे लगती है?','हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है, सारी सामग्री सहित: कैनवास, रंग, ब्रश, वैक्स, एप्रन। हर प्रोजेक्ट के साथ टेबल पर डेढ़ घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 3 घंटे तक); उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149। भुगतान चेक-इन पर UPI से।'],
     ['क्या बच्चों को छोड़कर जा सकते हैं?','हाँ, 6 साल और उससे बड़े बच्चों को 2 घंटे तक छोड़ सकते हैं। चेक-इन पर छोड़ने वाले का मोबाइल नंबर लेते हैं और बच्चे सिर्फ़ उसी को सौंपे जाते हैं। छोटे बच्चे किसी बड़े के साथ आएँ जो साथ रुके। प्रोजेक्ट की कीमत में प्रोजेक्ट का समय शामिल है; उसके बाद हर आधे घंटे के \u20b9149।'],
     ['क्या बुज़ुर्ग या बड़े भी आ सकते हैं?','बिल्कुल। द मेकरी हर उम्र के लिए है। चलने-फिरने या सुनने से जुड़ी कोई ज़रूरत हो तो बताइए, हम आराम से बैठा देंगे और मदद करेंगे।'],
     ['क्या पेंटिंग आनी चाहिए?','नहीं। हर प्रोजेक्ट में हमारी टीम कदम-दर-कदम मदद करती है।'],
-    ['बनाई चीज़ कब घर ले जा सकते हैं?','ज़्यादातर चीज़ें उसी दिन। मोमबत्ती लगभग एक घंटे में तैयार हो जाती है; टेक्सचर आर्ट को पूरी तरह सूखने में एक दिन लग सकता है।'],
+    ['बनाई चीज़ कब घर ले जा सकते हैं?','ज़्यादातर चीज़ें उसी दिन। सजाई हुई पिलर मोमबत्ती तुरंत घर जाती है; डाली गई सोया मोमबत्ती को जमने में 2 से 3 घंटे लगते हैं, इसलिए बंद होने से पहले या अगले दिन ले जाइए; टेक्सचर आर्ट को पूरी तरह सूखने में एक दिन लग सकता है।'],
   ] : [
     ['How is The Makery different from a workshop?','A workshop runs on a set date and time, with the whole group making the same piece alongside the artist. At The Makery you walk in when it suits you, pick a small project and make it at your own pace. You pay one price per project.'],
     ['When and where is it open?', when],
     ['Do I need to book?','No, just walk in. For groups of 5 or more, reserve a table first.'],
-    ['How does pricing work?','One price per person for each project, shown on its card, with all materials included: canvas, colours, brushes, wax and aprons. Each project includes up to 2 hours at the table (two projects, up to 4 hours); after that it\u2019s \u20b9149 per extra half hour. Pay by UPI at check-in.'],
+    ['How does pricing work?','One price per person for each project, shown on its card, with all materials included: canvas, colours, brushes, wax and aprons. Each project includes up to 1½ hours at the table (two projects, up to 3 hours); after that it\u2019s \u20b9149 per extra half hour. Pay by UPI at check-in.'],
     ['Can I drop off my children?','Yes. Children 6 and older can stay for up to 2 hours. At check-in we take the mobile number of the person dropping off, and children are handed back only to them. Younger children are welcome with an adult who stays. The project price covers their project; extra time after it is \u20b9149 per half hour.'],
     ['Can adults and elders join?','Of course. The Makery is for every age. Tell us about any mobility or hearing needs and we’ll seat and help them comfortably.'],
     ['Do I need to know how to paint?','No. Our team helps you step by step with every project.'],
-    ['When can I take my piece home?','Most pieces go home the same day. Candles are ready in about an hour; texture art can need a day to dry fully.'],
+    ['When can I take my piece home?','Most pieces go home the same day. Decorated pillar candles go home straight away; poured soy candles set in 2 to 3 hours, so collect them before we close or the next day; texture art can need a day to dry fully.'],
   ];
 }
 function makeryFaq(){
@@ -1324,13 +1324,13 @@ function openMakery(p, open){
   const day = el('input',{type:'date',min:today,value:today}), time = el('select',null,['Morning','Afternoon','Evening'].map(x=>el('option',{value:x},x)));
   const err = el('div',{class:'err',role:'alert'});
   const msg = () => open
-    ? `Hi ${studioName()}! I'd like to reserve a table at The Makery.\nProject: ${p.name} (${inr(mkPrice(p))} per person)\nPeople: ${people.value} (about ${est()})\nDay: ${day.value} · ${time.value}\nI understand each project includes up to 2 hours at the table, then ₹149 per extra half hour.\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`
+    ? `Hi ${studioName()}! I'd like to reserve a table at The Makery.\nProject: ${p.name} (${inr(mkPrice(p))} per person)\nPeople: ${people.value} (about ${est()})\nDay: ${day.value} · ${time.value}\nI understand each project includes up to 1½ hours at the table, then ₹149 per extra half hour.\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`
     : `Hi ${studioName()}! Please tell me when The Makery opens. I'd like to try "${p.name}".\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`;
   const send = el('button',{type:'submit',class:'btn btn-primary'}, open ? (hi?'WhatsApp पर भेजें':'Send on WhatsApp') : (hi?'मुझे बताएँ':'Notify me'));
   openModal(modal(el('h2',null, open ? (hi?'टेबल रिज़र्व करें':'Reserve a table at The Makery') : (hi?'खुलने पर बताएँ':'Get told when it opens')),
     el('p',{class:'desc'}, `${mkIcon(p.name)} ${p.name}${mkPrice(p) ? ' · '+inr(mkPrice(p))+(hi?' प्रति व्यक्ति, सामग्री सहित':' per person, materials included') : ''}`),
-    el('p',{class:'mk-pop-rule'}, el('span',{'aria-hidden':'true'},'\u23f1\ufe0f '), hi ? 'हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 4 घंटे तक)। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।'
-      : 'Each project includes up to 2 hours at the table (two projects, up to 4 hours). After that it\u2019s \u20b9149 per extra half hour.'),
+    el('p',{class:'mk-pop-rule'}, el('span',{'aria-hidden':'true'},'\u23f1\ufe0f '), hi ? 'हर प्रोजेक्ट के साथ टेबल पर डेढ़ घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 3 घंटे तक)। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।'
+      : 'Each project includes up to 1½ hours at the table (two projects, up to 3 hours). After that it\u2019s \u20b9149 per extra half hour.'),
     el('form',{novalidate:true,onsubmit:e=>{ e.preventDefault(); err.textContent='';
       if (!validPerson(name, phone, err)) return; saveContact({name:name.value.trim(), phone:phone.value.trim()});
       const l = waLink(msg()); if (l) window.open(l,'_blank','noopener');
