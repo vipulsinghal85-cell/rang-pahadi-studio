@@ -23,7 +23,7 @@ const HEAD = {
   Artwork: ['Photo', 'Title', 'Medium', 'Size', 'Price', 'Status', 'Notes'],
   Makery: ['Project', 'Description', 'Includes', 'Price (₹)', 'Usual time (min)', 'Ages', 'Photo', 'Status'],
   Commissions: ['Created', 'Reference', 'Name', 'Phone', 'Email', 'What', 'Size', 'Budget', 'Needed by', 'Occasion', 'Idea', 'Photo', 'Status', 'Notes'],
-  Feedback: ['Created', 'Rating', 'Comment', 'Name', 'Phone', 'Done', 'Notes'],
+  Feedback: ['Created', 'Score (0-10)', 'Group', 'Comment', 'Name', 'Phone', 'Done', 'Notes'],
   AipanEntries: ['Created', 'Reference', 'Month', 'Name', 'Phone', 'Instagram', 'OK to feature', 'Adult or guardian', 'Design', 'Winner', 'Notes'],
 };
 const MAKERY_STARTER = [   // price is per person, per project, materials included
@@ -129,8 +129,9 @@ function maybeDailyDigest_() {
     reviews: rowsOn(TAB.R), waitlist: rowsOn(TAB.L), vouchers: rowsOn(TAB.V) };
   const fbRows = (() => { const sh = sheet_(TAB.F); if (!sh) return [];
     return readTable_(sh).filter(r => r['Created'] instanceof Date && Utilities.formatDate(r['Created'], 'Asia/Kolkata', 'yyyy-MM-dd') === day); })();
-  const fbUp = fbRows.filter(r => r['Rating'] === '👍').length, fbDown = fbRows.length - fbUp;
-  const fbComments = fbRows.filter(r => r['Comment']).slice(0, 5).map(r => `  ${r['Rating']} ${String(r['Comment']).slice(0, 200)}`);
+  const fbPro = fbRows.filter(r => r['Group'] === 'Promoter').length, fbDet = fbRows.filter(r => r['Group'] === 'Detractor').length;
+  const fbNps = fbRows.length ? Math.round((fbPro - fbDet) * 100 / fbRows.length) : 0;
+  const fbComments = fbRows.filter(r => r['Comment']).slice(0, 5).map(r => `  ${r['Score (0-10)']}/10: ${String(r['Comment']).slice(0, 200)}`);
   let week = { visit: 0, aipan: 0, texture: 0 };
   for (let i = 1; i <= 7; i++) { const k = 'stats-' + Utilities.formatDate(new Date(now.getTime() - i * 864e5), 'Asia/Kolkata', 'yyyy-MM-dd');
     const w = JSON.parse(props.getProperty(k) || '{}'); week.visit += w.visit || 0; week.aipan += w.aipan || 0; week.texture += w.texture || 0; }
@@ -148,7 +149,7 @@ function maybeDailyDigest_() {
     `Waitlist sign-ups:      ${n.waitlist}`,
     `Gift vouchers ordered:  ${n.vouchers}`,
     `New reviews:            ${n.reviews}`,
-    `Website feedback:       ${fbRows.length}${fbRows.length ? ` (👍 ${fbUp}, 👎 ${fbDown})` : ''}`, ...fbComments, '',
+    `Feedback (0-10):        ${fbRows.length}${fbRows.length ? ` · NPS ${fbNps > 0 ? '+' : ''}${fbNps} (${fbPro} promoters, ${fbRows.length - fbPro - fbDet} passives, ${fbDet} detractors)` : ''}`, ...fbComments, '',
     `Last 7 days: ${week.visit} visits, ${week.aipan} tried Aipan, ${week.texture} tried texture art.`, '',
     ...gaCities_(s, day),
     'Visits are counted once per browser session and are anonymous. Details of every entry, booking and request are in your Google Sheet.'];
@@ -334,8 +335,9 @@ function junkText_(t){
   return '';
 }
 function feedback_(d) {
-  const rating = d.rating === 'up' ? '👍' : d.rating === 'down' ? '👎' : '';
-  if (!rating) return { ok: false, error: 'missing', message: 'Please tap 👍 or 👎.' };
+  const score = Number(d.score);
+  if (!(Number.isInteger(score) && score >= 0 && score <= 10)) return { ok: false, error: 'missing', message: 'Please pick a number from 0 to 10.' };
+  const group = score >= 9 ? 'Promoter' : score >= 7 ? 'Passive' : 'Detractor';
   if (limited_('feedback', 40, 3600)) return { ok: false, error: 'busy', message: 'Too many messages just now. Please try again later.' };
   const comment = clean_(d.comment, 600), name = clean_(d.name, 60), phone = phone_(d.phone);
   const ph = phone.replace(/\D/g, '').length >= 10 ? "'" + phone : '';
@@ -343,9 +345,9 @@ function feedback_(d) {
   if (jc) return { ok: false, error: 'junk', message: jc === 'link' ? 'Please leave out links and just write a few words.' : 'That doesn’t look like a real comment. Please write a few words, or leave it empty.' };
   if (name && (junkText_(name) || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name))) return { ok: false, error: 'junk', message: 'Please enter your real name, or leave it empty.' };
   const sh = ensure_(SpreadsheetApp.getActive(), TAB.F, HEAD.Feedback);
-  appendByHeader_(sh, { 'Created': new Date(), 'Rating': rating, 'Comment': comment, 'Name': name, 'Phone': ph, 'Done': false });
+  appendByHeader_(sh, { 'Created': new Date(), 'Score (0-10)': score, 'Group': group, 'Comment': comment, 'Name': name, 'Phone': ph, 'Done': false });
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Done')).insertCheckboxes();
-  if (ph) notifyOwner_(readSettings_(), `Website feedback ${rating} from ${name || 'a visitor'} (wants a reply)`, `${comment || '(no comment)'}\n\nPhone: ${phone}`);
+  if (ph) notifyOwner_(readSettings_(), `Website feedback ${score}/10 from ${name || 'a visitor'} (wants a reply)`, `${comment || '(no comment)'}\n\nPhone: ${phone}`);
   return { ok: true };
 }
 

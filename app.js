@@ -216,16 +216,16 @@ function feedbackStrip(){
   if (!API) return null;
   const hi = S.lang==='hi';
   const box = el('section',{class:'fb-strip',id:'feedback','aria-label':hi?'वेबसाइट पर राय':'Website feedback'});
-  let rating = '';
+  let score = -1;
   const comment = el('textarea',{rows:3,maxlength:600,'aria-label':hi?'आपकी राय':'Your comments',placeholder:hi?'अपनी राय लिखिए: क्या अच्छा लगा, या हम क्या सुधारें?':'Write your comments: what you liked, or what we should improve'});
   const name = el('input',{autocomplete:'name',maxlength:60,placeholder:hi?'नाम (ज़रूरी नहीं)':'Name (optional)'});
   const phone = el('input',{inputmode:'tel',autocomplete:'tel',maxlength:15,placeholder:hi?'मोबाइल, अगर जवाब चाहिए (ज़रूरी नहीं)':'Mobile, if you’d like a reply (optional)'});
   const err = el('div',{class:'err',role:'alert'}), hp = honeypot();
   const send = el('button',{type:'submit',class:'btn btn-primary btn-sm'}, hi?'भेजें':'Send');
-  const thumb = (v, ic, label) => el('button',{type:'button',class:'fb-thumb','aria-pressed':'false','aria-label':label,onclick:()=>pick(v)}, ic);
-  const up = thumb('up','👍', hi?'अच्छी लगी':'I like it'), down = thumb('down','👎', hi?'सुधार चाहिए':'Needs work');
+  const nums = Array.from({length:11}, (_, n) => el('button',{type:'button',class:'fb-num '+(n<=6?'det':n<=8?'pas':'pro'),'aria-pressed':'false',
+    'aria-label':(hi?'अंक ':'Score ')+n,onclick:()=>pick(n)}, String(n)));
   const more = el('form',{class:'fb-more',novalidate:true,onsubmit:async e => { e.preventDefault(); err.textContent='';
-      if (!rating) { err.textContent = hi?'पहले ऊपर 👍 या 👎 दबाइए।':'Please tap 👍 or 👎 above first.'; return; }
+      if (score < 0) { err.textContent = hi?'पहले ऊपर 0 से 10 में से एक अंक चुनिए।':'Please pick a number from 0 to 10 above first.'; return; }
       const jc = junkText(comment.value), jn = name.value.trim() && (junkText(name.value) || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name.value.trim()));
       if (jc === 'link') { err.textContent = hi?'कृपया लिंक न डालें, बस कुछ शब्द लिखिए।':'Please leave out links and just write a few words.'; return; }
       if (jc) { err.textContent = hi?'यह असली राय जैसी नहीं लगती। कुछ शब्द लिखिए या खाली छोड़ दीजिए।':'That doesn’t look like a real comment. Please write a few words, or leave it empty.'; return; }
@@ -234,20 +234,25 @@ function feedbackStrip(){
       if (ph && ph.length < 10) { err.textContent = hi?'10 अंकों का मोबाइल नंबर लिखिए, या खाली छोड़ दीजिए।':'Please enter a 10-digit mobile number, or leave it empty.'; return; }
       send.disabled = true;
       try {
-        const out = await api('feedback', {rating, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim(), website: hp.value});
+        const out = await api('feedback', {score, comment: comment.value.trim(), name: name.value.trim(), phone: phone.value.trim(), website: hp.value});
         if (!out || !out.ok) throw new Error((out && out.message) || '');
         box.replaceChildren(el('p',{class:'fb-thanks'}, hi?'धन्यवाद! आपकी राय हम तक पहुँच गई।':'Thank you! Your feedback has reached us.'));
       } catch (x) { send.disabled = false; err.textContent = (x && x.message) || (hi?'अभी भेज नहीं पाए। कृपया थोड़ी देर बाद फिर कोशिश करें।':'Couldn’t send just now. Please try again in a moment.'); }
     }},
     comment, el('div',{class:'fb-row'}, name, phone), hp,
-    el('p',{class:'privacy-note'}, hi?'हम यह सिर्फ़ वेबसाइट बेहतर बनाने के लिए इस्तेमाल करते हैं। ':'We use this only to improve the website. ', el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
+    el('p',{class:'privacy-note'}, hi?'हम यह सिर्फ़ अपनी कार्यशालाएँ और वेबसाइट बेहतर बनाने के लिए इस्तेमाल करते हैं। ':'We use this only to improve our workshops and website. ', el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
     err, el('div',{class:'fb-actions'}, send));
-  function pick(v){
-    rating = v; up.setAttribute('aria-pressed', String(v==='up')); down.setAttribute('aria-pressed', String(v==='down'));
-    comment.placeholder = v==='up' ? (hi?'क्या अच्छा लगा? (ज़रूरी नहीं)':'What did you like? (optional)') : (hi?'हम क्या सुधारें? (ज़रूरी नहीं)':'What should we fix? (optional)');
+  function pick(n){
+    score = n; nums.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+    comment.placeholder = n <= 6 ? (hi?'हम क्या सुधारें? (ज़रूरी नहीं)':'What should we improve? (optional)')
+      : n <= 8 ? (hi?'10 देने के लिए हम क्या बेहतर करें? (ज़रूरी नहीं)':'What would make it a 10? (optional)')
+      : (hi?'सबसे अच्छा क्या लगा? (ज़रूरी नहीं)':'What did you like most? (optional)');
     err.textContent = '';
   }
-  box.append(el('div',{class:'fb-ask'}, el('b',null, hi?'हमारी वेबसाइट कैसी लगी?':'How do you find our website?'), el('div',{class:'fb-thumbs'}, up, down)), more);
+  box.append(el('div',{class:'fb-ask'},
+    el('b',null, hi?'आप Rang Pahadi Studio को किसी दोस्त या परिवार वाले को सुझाने की कितनी संभावना रखते हैं?':'How likely are you to recommend Rang Pahadi Studio to a friend or family member?'),
+    el('div',{class:'fb-scale',role:'group','aria-label':hi?'0 से 10 तक':'0 to 10'}, nums),
+    el('div',{class:'fb-ends'}, el('span',null, hi?'0 = बिल्कुल नहीं':'0 = Not at all likely'), el('span',null, hi?'10 = ज़रूर':'10 = Extremely likely'))), more);
   return box;
 }
 async function api(action, data){
@@ -1536,16 +1541,19 @@ function buildAipan(){
 .privacy-note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 .footer-legal{font-size:13px}.footer-legal a{color:inherit}
 .fb-strip{max-width:640px;margin:10px auto 34px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-sizing:border-box;width:calc(100% - 32px)}
-.fb-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.fb-ask b{font-size:15.5px}
-.fb-thumbs{display:flex;gap:10px}
-.fb-thumb{width:48px;height:48px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-size:22px;cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
-.fb-thumb:hover{transform:translateY(-2px)}
-.fb-thumb[aria-pressed="true"]{border-color:var(--teal);background:rgba(35,135,124,.12)}
+.fb-ask{display:grid;gap:10px}
+.fb-ask b{font-size:15.5px;line-height:1.35}
+.fb-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.fb-num{height:42px;min-width:0;padding:0;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .12s ease,background .12s ease}
+.fb-num:hover{transform:translateY(-2px)}
+.fb-num.det[aria-pressed="true"]{background:#d9534f;border-color:#d9534f;color:#fff}
+.fb-num.pas[aria-pressed="true"]{background:#e3a127;border-color:#e3a127;color:#fff}
+.fb-num.pro[aria-pressed="true"]{background:#23877c;border-color:#23877c;color:#fff}
+.fb-ends{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
 .fb-more{margin-top:14px;display:grid;gap:10px}
 .fb-more textarea,.fb-more input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .fb-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:520px){.fb-row{grid-template-columns:1fr}}
+@media (max-width:520px){.fb-row{grid-template-columns:1fr}.fb-scale{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fb-num{height:44px}}
 .fb-actions{display:flex;justify-content:flex-end}
 .fb-thanks{margin:0;text-align:center;font-weight:700;color:var(--teal)}
 .linklike{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
