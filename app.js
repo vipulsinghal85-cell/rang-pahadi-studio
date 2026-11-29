@@ -1324,11 +1324,13 @@ function openMakery(p, open){
   const day = el('input',{type:'date',min:today,value:today}), time = el('select',null,['Morning','Afternoon','Evening'].map(x=>el('option',{value:x},x)));
   const err = el('div',{class:'err',role:'alert'});
   const msg = () => open
-    ? `Hi ${studioName()}! I'd like to reserve a table at The Makery.\nProject: ${p.name} (${inr(mkPrice(p))} per person)\nPeople: ${people.value} (about ${est()})\nDay: ${day.value} · ${time.value}\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`
+    ? `Hi ${studioName()}! I'd like to reserve a table at The Makery.\nProject: ${p.name} (${inr(mkPrice(p))} per person)\nPeople: ${people.value} (about ${est()})\nDay: ${day.value} · ${time.value}\nI understand each project includes up to 2 hours at the table, then ₹149 per extra half hour.\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`
     : `Hi ${studioName()}! Please tell me when The Makery opens. I'd like to try "${p.name}".\nName: ${name.value.trim()}\nPhone: ${phone.value.trim()}`;
   const send = el('button',{type:'submit',class:'btn btn-primary'}, open ? (hi?'WhatsApp पर भेजें':'Send on WhatsApp') : (hi?'मुझे बताएँ':'Notify me'));
   openModal(modal(el('h2',null, open ? (hi?'टेबल रिज़र्व करें':'Reserve a table at The Makery') : (hi?'खुलने पर बताएँ':'Get told when it opens')),
     el('p',{class:'desc'}, `${mkIcon(p.name)} ${p.name}${mkPrice(p) ? ' · '+inr(mkPrice(p))+(hi?' प्रति व्यक्ति, सामग्री सहित':' per person, materials included') : ''}`),
+    el('p',{class:'mk-pop-rule'}, el('span',{'aria-hidden':'true'},'\u23f1\ufe0f '), hi ? 'हर प्रोजेक्ट के साथ टेबल पर 2 घंटे तक का समय शामिल है (दो प्रोजेक्ट पर 4 घंटे तक)। उसके बाद हर अतिरिक्त आधे घंटे के \u20b9149।'
+      : 'Each project includes up to 2 hours at the table (two projects, up to 4 hours). After that it\u2019s \u20b9149 per extra half hour.'),
     el('form',{novalidate:true,onsubmit:e=>{ e.preventDefault(); err.textContent='';
       if (!validPerson(name, phone, err)) return; saveContact({name:name.value.trim(), phone:phone.value.trim()});
       const l = waLink(msg()); if (l) window.open(l,'_blank','noopener');
@@ -1358,6 +1360,7 @@ function openMakery(p, open){
 .art-toggle:hover{background:var(--geru);color:#fff}
 .art-toggle-chev{font-size:13px}
 .art-block.art-closed > .art-filters,.art-block.art-closed > .art-grid{display:none!important}
+.mk-pop-rule{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(35,135,124,.1);border:1px solid rgba(35,135,124,.3);font-size:13.5px;line-height:1.45;color:var(--ink)}
 .mk-rules{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .mk-rules summary{cursor:pointer;font-weight:700;color:var(--teal);list-style:none;display:flex;align-items:center;gap:8px}
 .mk-rules summary::-webkit-details-marker{display:none}
