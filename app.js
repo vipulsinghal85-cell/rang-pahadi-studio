@@ -1214,7 +1214,7 @@ const MK_RULES = [
   'Drop-off is for up to 2 hours per visit.',
   'At check-in we take the mobile number of the family member dropping off. Children are handed back only to that person.',
   'We don\u2019t give food or medicine. Please send snacks or medicines along if needed.',
-  'Pay at check-in: the project price, all materials included. Extra supervision after the project is \u20b9149 per half hour.',
+  'Pay at check-in: one price per person for the project, materials and help included. Each extra half hour after the project is \u20b9149, up to 2 hours in all.',
 ];
 const MK_RULES_HI = [
   '6 साल और उससे बड़े बच्चों को छोड़ सकते हैं। छोटे बच्चे किसी बड़े के साथ आएँ जो साथ रुके।',
@@ -1222,7 +1222,21 @@ const MK_RULES_HI = [
   'ड्रॉप-ऑफ़ एक बार में 2 घंटे तक।',
   'चेक-इन पर छोड़ने वाले परिवार के सदस्य का मोबाइल नंबर लेते हैं। बच्चे सिर्फ़ उसी व्यक्ति को सौंपे जाते हैं।',
   'हम खाना या दवा नहीं देते। ज़रूरत हो तो नाश्ता या दवा साथ भेजें।',
-  'भुगतान चेक-इन पर: प्रोजेक्ट की कीमत, सारी सामग्री सहित। प्रोजेक्ट के बाद अतिरिक्त देखरेख \u20b9149 प्रति आधा घंटा।',
+  'भुगतान चेक-इन पर: प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, सामग्री और मदद सहित। प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
+];
+const MK_PRICE = [
+  'One price per person for each project, shown on its card. Materials and help included, with no clock running.',
+  'Pay by UPI at check-in.',
+  'Dropping children off? Each extra half hour after their project is \u20b9149, up to 2 hours in all.',
+  'Groups of 5 or more: please reserve a table first.',
+  'Birthday or office group? See Parties & groups below.',
+];
+const MK_PRICE_HI = [
+  'हर प्रोजेक्ट की प्रति व्यक्ति एक तय कीमत, जो उसके कार्ड पर लिखी है। सामग्री और मदद सहित, कोई घड़ी नहीं चलती।',
+  'भुगतान चेक-इन पर UPI से।',
+  'बच्चों को छोड़ रहे हैं? प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के \u20b9149, कुल 2 घंटे तक।',
+  '5 या उससे ज़्यादा लोग: टेबल पहले से रिज़र्व करें।',
+  'जन्मदिन या ऑफ़िस ग्रुप? नीचे पार्टी और ग्रुप देखें।',
 ];
 /* Makery questions: shown at the bottom of The Makery. Workshop questions stay in faqItems(). */
 function makeryFaqItems(){
@@ -1294,7 +1308,9 @@ function makerySection(){
       el('ul',null, (hi ? MK_RULES_HI : MK_RULES).map(r => el('li',null,r)))),
     el('h3',{class:'mk-menu-h'}, hi?'आज क्या बनाएँगे?':'What will you make today?'),
     el('div',{class:'mk-grid'}, list.map(card)),
-    el('p',{class:'mk-note'}, hi?'हर प्रोजेक्ट की कीमत प्रति व्यक्ति है, सामग्री और मदद सहित, कोई घड़ी नहीं चलती। बच्चों को छोड़ रहे हैं? प्रोजेक्ट के बाद हर अतिरिक्त आधे घंटे के ₹149, कुल 2 घंटे तक। 5 या उससे ज़्यादा लोगों के लिए टेबल पहले से रिज़र्व करें।':'One price per person for each project, materials and help included, with no clock running. Dropping children off? ₹149 for each extra half hour after their project, up to 2 hours in all. For groups of 5 or more, reserve a table first. Birthday or office group? See Parties & groups below.'),
+    el('div',{class:'mk-rules mk-pricebox'},
+      el('div',{class:'mk-box-h'}, hi?'कीमत एक नज़र में':'Pricing at a glance'),
+      el('ul',null, (hi ? MK_PRICE_HI : MK_PRICE).map(r => el('li',null,r)))),
     makeryFaq());
 }
 function openMakery(p, open){
@@ -1364,7 +1380,8 @@ function openMakery(p, open){
 .mk-inc{font-size:12.5px;line-height:1.45;color:var(--ink);background:rgba(35,135,124,.08);border-radius:10px;padding:7px 10px}
 .mk-inc b{color:var(--teal)}
 .mk-out{font-size:13px;font-weight:700;color:var(--muted)}
-.mk-note{margin:18px 0 0;font-size:13.5px;color:var(--muted)}
+.mk-pricebox{margin-top:18px}
+.mk-box-h{font-weight:700;color:var(--teal)}
 @media (max-width:720px){.mk-moments{grid-template-columns:1fr;gap:10px}.mk-moment{padding:12px}.mk-menu-h{font-size:18px;margin-top:22px}.mk-block{padding-block:34px 38px}.mk-grid{grid-template-columns:1fr 1fr;gap:12px}.mk-card{padding:14px}.mk-card h3{font-size:16px}.mk-card p{font-size:13px}.mk-foot{flex-direction:column;align-items:stretch}.mk-foot .btn{width:100%;justify-content:center}.mk-when{min-width:0;width:100%}}
 `; document.head.append(st); })();
 
