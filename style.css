@@ -414,3 +414,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+4){color:var(--hc1)}
 .hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n+5){color:var(--hc2)}
 .hero h1 .split-parent>span:nth-of-type(3) .split-char:nth-child(6n){color:var(--hc3)}
+/* Popup footer buttons in theme colours: Close/Cancel in geru, WhatsApp in green */
+.modal-foot .btn-ghost{color:var(--geru);border-color:color-mix(in srgb,var(--geru) 40%,transparent);font-weight:700}
+.modal-foot .btn-ghost:hover{background:var(--geru-soft)}
+.modal-foot .btn-wa{color:#1a7f4b;border-color:color-mix(in srgb,#1a7f4b 45%,transparent)}
+.modal-foot .btn-wa:hover{background:rgba(37,211,102,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .modal-foot .btn-ghost{color:#f29a7c}:root:not([data-theme="light"]) .modal-foot .btn-wa{color:#5fd896}}
+:root[data-theme="dark"] .modal-foot .btn-ghost{color:#f29a7c}
+:root[data-theme="dark"] .modal-foot .btn-wa{color:#5fd896}

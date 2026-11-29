@@ -1894,13 +1894,15 @@ function openModal(node, size){
     node.prepend(el('button',{type:'button',class:'modal-x','aria-label':S.lang==='hi'?'बंद करें':'Close',onclick:closeModal}, '×'));
   document.getElementById('modalRoot').replaceChildren(ov);
   document.documentElement.classList.add('modal-open');   // the page behind stays still while a popup is open
-  const f = node.querySelector('input:not([tabindex="-1"]),select,textarea,button'); if (f) f.focus({preventScroll:true});
+  const f = node.querySelector('input:not([tabindex="-1"]),select,textarea,button:not(.modal-x)'); if (f) f.focus({preventScroll:true});
 }
 function closeModal(){ document.getElementById('modalRoot').replaceChildren(); document.documentElement.classList.remove('modal-open'); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); }
 document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
 const modal = (...kids) => el('div',{class:'modal',role:'dialog','aria-modal':'true'}, ...kids);
-function loadContact(){ try { return JSON.parse(localStorage.getItem('rp-contact')||'{}'); } catch { return {}; } }
-function saveContact(c){ try { localStorage.setItem('rp-contact', JSON.stringify({...loadContact(), ...c})); } catch {} }
+/* Forms start empty: we don't remember names or numbers on the device (phones are often shared). Old saved details are removed. */
+try { localStorage.removeItem('rp-contact'); } catch {}
+function loadContact(){ return {}; }
+function saveContact(){}
 const field = (label, input, full) => el('label',{class:full?'full':null}, label, input);
 const honeypot = () => el('input',{tabindex:'-1',autocomplete:'off',class:'hp','aria-hidden':'true'});
 function validPerson(name, phone, err){
@@ -1924,7 +1926,7 @@ function openBooking(w){
   const sub = el('span'), discRow = el('div',{class:'sumrow',hidden:true}, el('span',null,t('discount')), el('span')), tot = el('strong');
   const err = el('div',{class:'err',role:'alert'});
   const msg = () => `Hi ${studioName()}! I'd like to book ${seats.value} seat(s) for "${w.title}" on ${fmtDay(w.date)} at ${fmtTime(w.start)}.\nName: ${name.value||'-'}\nPhone: ${phone.value||'-'}${code.value?'\nCode: '+code.value.toUpperCase():''}${note.value?'\nNote: '+note.value:''}`;
-  const wa = el('a',{class:API?'btn btn-ghost':'btn btn-primary',target:'_blank',rel:'noopener'},t('send_wa'));
+  const wa = el('a',{class:API?'btn btn-ghost btn-wa':'btn btn-primary',target:'_blank',rel:'noopener'},t('send_wa'));
   const sync = () => {
     const gross = w.price*Number(seats.value);
     if (appliedCode && code.value.trim().toUpperCase() !== appliedCode) { disc = 0; appliedCode = ''; codeMsg.textContent = ''; }
