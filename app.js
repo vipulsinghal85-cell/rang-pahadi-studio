@@ -189,6 +189,7 @@ const TRACK_NAMES = {book:'booking', waitlist:'waitlist_join', voucher:'voucher_
  * owner (open rangpahadistudio.in/?me=1 once on your own phones and laptop to stop counting yourself). */
 function ping(kind){
   try { if (new URLSearchParams(location.search).has('me')) localStorage.setItem('rp-owner', '1'); if (localStorage.getItem('rp-owner')) return; } catch {}
+  if (navigator.webdriver) return;   // automated test browsers and bots don't count
   if (!API || !/(^|\.)rangpahadistudio\.(in|com)$/.test(location.hostname)) return;
   try { const k = 'rp-ping-' + kind; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch {}
   if (kind !== 'visit') track('try_' + kind, {});   // Google Analytics too, once per session
