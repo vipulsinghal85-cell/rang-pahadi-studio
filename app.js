@@ -93,7 +93,7 @@ const wOffer = w => { const m = String(w.unit||'').match(/^(.*?)\s*[·,|-]?\s*\b
   const n = Number(m[2].replace(/,/g,'')); return { unit: m[1].trim(), was: n > (w.price||0) ? n : 0, name: (m[3]||'').trim() }; };
 const OFFER_HI = {'inauguration discount':'उद्घाटन छूट','inauguration offer':'उद्घाटन ऑफ़र','christmas offer':'क्रिसमस ऑफ़र','launch offer':'लॉन्च ऑफ़र','introductory offer':'शुरुआती ऑफ़र','introductory price':'शुरुआती दाम'};
 const wUnit = w => { const u = wOffer(w).unit;
-  if (S.lang === 'hi') { if (!u || u === 'per person') return 'प्रति व्यक्ति'; if (u === 'per child') return 'प्रति बच्चा'; }
+  if (S.lang === 'hi' && (!u || /^per (person|child)\b/i.test(u))) return 'प्रति व्यक्ति' + u.replace(/^per (person|child)/i,'').replace(/\/\s*month/i,'/ माह').replace(/\/\s*(\d+) days?/i,'/ $1 दिन');
   return u || 'per person'; };
 const wPrice = w => { const {was, name} = wOffer(w), hi = S.lang==='hi', pc = was ? Math.round((1-w.price/was)*100) : 0;
   const nm = name ? (hi ? (OFFER_HI[name.toLowerCase()] || name) : name) : '';
