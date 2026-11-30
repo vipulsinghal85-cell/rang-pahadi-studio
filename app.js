@@ -173,7 +173,7 @@ function loadGA(){ if (window.__gaLoaded) return; window.__gaLoaded = true;
 function consentBanner(force){
   const prev = document.getElementById('rp-consent'); if (prev) prev.remove();
   if (!force && analyticsChoice()) return;
-  const hi = S.lang==='hi', set = v => { try { localStorage.setItem('rp-analytics', v); } catch {} box.remove(); if (v === 'yes') loadGA(); else if (window.__gaLoaded) location.reload(); };
+  const hi = S.lang==='hi', set = v => { try { localStorage.setItem('rp-analytics', v); } catch {} box.remove(); ping(v === 'yes' ? 'cookieyes' : 'cookieno'); if (v === 'yes') loadGA(); else if (window.__gaLoaded) location.reload(); };
   const box = el('div',{id:'rp-consent',role:'dialog','aria-label':hi?'गोपनीयता विकल्प':'Privacy choices'},
     el('p',null, hi ? 'हम Google Analytics (कुकीज़) से यह समझना चाहते हैं कि लोग वेबसाइट कैसे इस्तेमाल करते हैं। कोई विज्ञापन नहीं, कोई डेटा बिक्री नहीं। ' : 'May we use Google Analytics (cookies) to understand how people use this website? No ads, and we never sell data. ',
       el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
@@ -192,7 +192,7 @@ function ping(kind){
   if (navigator.webdriver) return;   // automated test browsers and bots don't count
   if (!API || !/(^|\.)rangpahadistudio\.(in|com)$/.test(location.hostname)) return;
   try { const k = 'rp-ping-' + kind; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch {}
-  if (kind !== 'visit') track('try_' + kind, {});   // Google Analytics too, once per session
+  if (kind !== 'visit' && kind.indexOf('cookie') !== 0) track('try_' + kind, {});   // Google Analytics too, once per session
   try { fetch(API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'ping', kind})}); } catch {}
 }
 /* Junk check for free-text comments (same rules in Code.gs). Returns '' if the text looks real, else 'link' or 'junk'.
