@@ -801,6 +801,13 @@ html.modal-open{overflow:hidden}
 .price .was{font-size:.62em;font-weight:600;color:var(--muted,#7a6f66);text-decoration-thickness:2px;text-decoration-color:#c0392b}
 .incl-note{margin:-4px 0 10px;font-size:13px;font-weight:600;color:var(--deodar,#2f5240)}
 .incl-note::before{content:'✓ '}
+.gc-ref{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.gc-next{margin:14px 0 10px}
+.gc-preview{position:relative}
+.gc-preview canvas{filter:saturate(.85);opacity:.9}
+.gc-stamp{display:inline-block;margin:0 0 8px;background:#1f1a17;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:5px 12px}
+.gc-get{margin:14px 0 0;font-size:15px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--geru);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -1168,7 +1175,8 @@ function giftSection(){
       el('div',{class:'gift-card pass-card'},
         el('div',{class:'gift-motif','aria-hidden':'true',html:motif('block')}),
         el('div',{class:'eyebrow'},t('pass')), el('div',{class:'gift-price'}, inr(pp),' → ',inr(pv)),
-        el('p',null,t('pass_d',inr(pp),inr(pv))), el('button',{type:'button',class:'btn btn-onband',onclick:()=>openGift('pass')},t('buy')))));
+        el('p',null,t('pass_d',inr(pp),inr(pv))), el('button',{type:'button',class:'btn btn-onband',onclick:()=>openGift('pass')},t('buy')))),
+    el('p',{class:'gc-get'}, S.lang==='hi'?'भुगतान कर दिया? ':'Already paid? ', el('button',{type:'button',class:'linkbtn',onclick:()=>openGiftCard('')}, S.lang==='hi'?'मेरा गिफ़्ट कार्ड पाएँ →':'Get my gift card →')));
 }
 
 /* -------------------------------------------------------------- about */
@@ -1927,7 +1935,7 @@ function openModal(node, size){
   if (foot && !form.querySelector('.privacy-note')) form.insertBefore(el('p',{class:'privacy-note'},
     S.lang==='hi' ? 'आपकी जानकारी सिर्फ़ इसी अनुरोध के लिए इस्तेमाल होती है। ' : 'We use these details only for this request and never share them. ',
     el('a',{href:'privacy.html',target:'_blank',rel:'noopener'}, S.lang==='hi'?'गोपनीयता नीति':'Privacy policy')), foot);
-  const hasClose = [...node.querySelectorAll('.modal-foot button, .wsd-close')].some(b => [t('close'), t('cancel'), 'Cancel', 'रद्द करें'].includes(b.textContent.trim()));
+  const hasClose = [...node.querySelectorAll('.modal-foot button, .wsd-close')].some(b => [t('close'), t('cancel'), t('done'), 'Cancel', 'रद्द करें'].includes(b.textContent.trim()));
   if (node.classList.contains('modal') && !hasClose && !node.querySelector('.modal-x'))   // popups without their own Close button get a ×
     node.prepend(el('button',{type:'button',class:'modal-x','aria-label':S.lang==='hi'?'बंद करें':'Close',onclick:closeModal}, '×'));
   document.getElementById('modalRoot').replaceChildren(ov);
@@ -2131,18 +2139,56 @@ function openGift(kind){
         field(t('name'), name, true), field(t('mobile'), phone), field('Email', email), el('label',{class:'hp'},hp)),
       err, el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), send))));
 }
+/* After an order the buyer sees an order number, a preview with the code hidden, and how to pay. The real card
+ * (with its code) is given only after the studio ticks Paid: via "Get my gift card" or the ?giftcard= link. */
 function showVoucher(r, p){
+  const hi = S.lang==='hi', ref = r.ref || '';
   const canvas = el('canvas',{width:'1200',height:'680',class:'voucher-canvas'});
-  drawVoucher(canvas, r, p);
-  const save = el('button',{type:'button',class:'btn btn-primary',onclick:()=>canvas.toBlob(b=>{ const a = el('a',{href:URL.createObjectURL(b),download:`${r.code}.png`}); document.body.append(a); a.click(); a.remove(); })}, S.lang==='hi'?'कार्ड सेव करें':'Save voucher card');
+  drawVoucher(canvas, {kind:r.kind, value:r.value, code:''}, p, true);
   openModal(modal(
-    el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'}, S.lang==='hi'?'ऑर्डर मिल गया':'Order received'),
+    el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'}, hi?'ऑर्डर मिल गया':'Order received'),
+    el('h2',{style:'margin-top:6px'}, hi?'अब UPI से भुगतान करें':'Now pay by UPI'),
+    ref ? el('div',{class:'gc-ref'}, el('span',{class:'meta'}, hi?'ऑर्डर नंबर':'Order number'), copyChip(ref)) : null,
+    payBlock(r.price, `${ref || r.code} ${r.kind}`, `Hi! I ordered a ${r.kind} (${inr(r.value)})${ref?', order '+ref:''}. Sharing my UPI payment of ${inr(r.price)}.`),
+    el('p',{class:'desc gc-next'}, hi
+      ? `भुगतान की पुष्टि होते ही आपका गिफ़्ट कार्ड (कोड के साथ) तैयार हो जाएगा। हम WhatsApp पर लिंक भेजेंगे${ref?`, या "गिफ़्ट" सेक्शन में "मेरा गिफ़्ट कार्ड" पर टैप करके ऑर्डर नंबर ${ref} और अपना मोबाइल नंबर डालें`:''}।`
+      : `Your gift card, with its code, is ready as soon as the studio confirms your payment. We’ll WhatsApp you a link${ref?`, or tap “Get my gift card” in the Gift section and enter order ${ref} with your mobile number`:''}.`),
+    el('div',{class:'gc-preview'}, el('span',{class:'gc-stamp'}, hi?'प्रीव्यू · भुगतान के बाद कोड':'Preview · code after payment'), canvas),
+    el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('done')))), 'wide');
+}
+function openGiftCard(prefRef){
+  const hi = S.lang==='hi';
+  const ref = el('input',{value:prefRef||'',autocapitalize:'characters',placeholder:'V-1A2B3C',style:'text-transform:uppercase'});
+  const phone = el('input',{inputmode:'tel',autocomplete:'tel',placeholder:'10-digit mobile'});
+  const err = el('div',{class:'err',role:'alert'});
+  const go = el('button',{type:'button',class:'btn btn-primary',onclick:async()=>{
+    err.textContent = '';
+    if (!ref.value.trim()) { err.textContent = hi?'ऑर्डर नंबर डालें।':'Please enter your order number.'; ref.focus(); return; }
+    if (digits(phone.value).length < 10) { err.textContent = t('err_phone'); phone.focus(); return; }
+    go.disabled = true;
+    try { const r = await api('giftCard', {ref:ref.value.trim().toUpperCase(), phone:phone.value.trim()});
+      if (r.ok) { showGiftCard(r); return; } err.textContent = r.message || t('err_generic'); }
+    catch { err.textContent = t('err_generic'); } go.disabled = false; }}, hi?'कार्ड दिखाएँ':'Show my card');
+  openModal(modal(
+    el('div',{class:'eyebrow'}, hi?'गिफ़्ट कार्ड':'Gift card'),
+    el('h2',{style:'margin-top:6px'}, hi?'मेरा गिफ़्ट कार्ड':'Get my gift card'),
+    el('p',{class:'desc'}, hi?'ऑर्डर नंबर और वही मोबाइल नंबर डालें जो ऑर्डर करते समय दिया था। भुगतान की पुष्टि के बाद कार्ड यहाँ दिखेगा।':'Enter your order number and the mobile number you ordered with. Your card appears here once your payment is confirmed.'),
+    el('div',{class:'form'}, field(hi?'ऑर्डर नंबर':'Order number', ref), field(t('mobile'), phone)),
+    err, el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), go)));
+}
+function showGiftCard(r){
+  const hi = S.lang==='hi';
+  const canvas = el('canvas',{width:'1200',height:'680',class:'voucher-canvas'});
+  drawVoucher(canvas, r, {forName:r.forName, message:r.message});
+  const save = el('button',{type:'button',class:'btn btn-primary',onclick:()=>canvas.toBlob(b=>{ const a = el('a',{href:URL.createObjectURL(b),download:`${r.code}.png`}); document.body.append(a); a.click(); a.remove(); })}, hi?'कार्ड सेव करें':'Save the card');
+  openModal(modal(
+    el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'}, hi?'भुगतान की पुष्टि हो गई':'Payment confirmed'),
     el('h2',{style:'margin-top:6px'}, r.code),
-    el('p',{class:'desc'}, S.lang==='hi'?'भुगतान मिलते ही यह कोड चालू हो जाएगा। बुकिंग के समय इस कोड को डालें।':'The code works as soon as the studio confirms your payment. Enter it when booking any workshop.'),
-    canvas, payBlock(r.price, `${r.code} ${r.kind}`, `Hi! I ordered ${r.kind} ${r.code} (${inr(r.value)}). Sharing my UPI payment of ${inr(r.price)}.`),
+    el('p',{class:'desc'}, (hi?'किसी भी कार्यशाला की बुकिंग में यह कोड डालें। बाकी राशि: ':'Enter this code when booking any workshop. Balance: ') + inr(r.balance)),
+    canvas,
     el('div',{class:'modal-foot'}, save, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('done')))), 'wide');
 }
-function drawVoucher(cv, r, p){
+function drawVoucher(cv, r, p, masked){
   const x = cv.getContext('2d'), W = cv.width, H = cv.height;
   x.fillStyle = r.kind==='Workshop pass' ? '#2c5a50' : '#9b3a22'; x.fillRect(0,0,W,H);
   const img = new Image(); img.onload = () => { x.globalAlpha = .18; x.drawImage(img, W-560, -120, 820, 820); x.globalAlpha = 1; text(); };
@@ -2156,7 +2202,8 @@ function drawVoucher(cv, r, p){
     if (p.message){ x.font = '500 28px "Hanken Grotesk", sans-serif'; wrap(p.message, 70, 410, 640, 38, 3); }
     x.fillStyle = '#fffaf2'; roundRect(70, H-170, 470, 100, 20); x.fill();
     x.fillStyle = '#1f1a17'; x.font = '700 20px "Hanken Grotesk", sans-serif'; x.fillText('CODE', 98, H-128);
-    x.font = '800 44px "Bricolage Grotesque", sans-serif'; x.fillText(r.code, 98, H-86);
+    if (masked) { x.fillStyle = '#8a7f76'; x.font = '700 30px "Hanken Grotesk", sans-serif'; x.fillText('Shown after payment', 98, H-90); }
+    else { x.font = '800 44px "Bricolage Grotesque", sans-serif'; x.fillText(r.code, 98, H-86); }
     x.fillStyle = '#fff'; x.font = '600 24px "Hanken Grotesk", sans-serif'; x.fillText('Book at ' + siteUrl().replace(/^https?:\/\//,'').replace(/\/$/,''), 580, H-100);
   }
   function wrap(s, X, Y, maxW, lh, maxLines){ const words = s.split(/\s+/); let line = '', n = 0; for (const w of words){ const tst = line ? line+' '+w : w; if (x.measureText(tst).width > maxW && line){ x.fillText(line, X, Y + n*lh); line = w; if (++n >= maxLines) return; } else line = tst; } if (line) x.fillText(line, X, Y + n*lh); }
@@ -2485,6 +2532,7 @@ try { const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (
 render();
 load();
 ping('visit');
+try { const gc = new URLSearchParams(location.search).get('giftcard'); if (gc) setTimeout(() => openGiftCard(gc.toUpperCase()), 600); } catch {}
 setTimeout(() => consentBanner(false), 1500);
 setInterval(() => { if (!document.hidden && API && !document.getElementById('modalRoot').children.length) load(); }, 120000);
 })();

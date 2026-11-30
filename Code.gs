@@ -15,7 +15,7 @@ const TAB = { W: 'Workshops', B: 'Bookings', S: 'Settings', O: 'Overview', V: 'V
 const HEAD = {
   Workshops: ['ID', 'Title', 'Category', 'Date', 'Start time', 'Duration (min)', 'Seats', 'Price (₹)', 'Price label', 'Level', 'Description', 'Status', 'Photo', 'Title (Hindi)', 'Description (Hindi)'],
   Bookings: ['Booking ID', 'Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Amount (₹)', 'Note', 'Source', 'Paid', 'Status', 'Email', 'Code used', 'Discount (₹)', 'Reminder sent'],
-  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status'],
+  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref'],
   Coupons: ['Code', 'Type', 'Value', 'Valid until', 'Max uses', 'Used', 'Active', 'Note'],
   Waitlist: ['Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Contacted'],
   Reviews: ['Created', 'Name', 'Workshop', 'Rating', 'Review', 'Show on website'],
@@ -168,13 +168,14 @@ function doPost(e) {
   const busy = { ok: false, error: 'busy', message: 'Too many requests just now. Please try again in a few minutes, or message us on WhatsApp.' };
   if (limited_('all', 80, 600)) return json_(busy);                                     // whole site: 80 requests per 10 minutes
   const ph = phone_(d.phone).replace(/\D/g, '').slice(-10);
-  if (ph && act !== 'checkCode' && limited_(act + '-' + ph, act === 'book' ? 6 : 3, 3600)) return json_(busy);   // per phone number, per hour
-  if (act !== 'checkCode' && act !== 'feedback') clearPublicCache_(); // seat counts, reviews etc. may change
+  if (ph && act !== 'checkCode' && limited_(act + '-' + ph, act === 'book' || act === 'giftCard' ? 6 : 3, 3600)) return json_(busy);   // per phone number, per hour
+  if (act !== 'checkCode' && act !== 'feedback' && act !== 'giftCard') clearPublicCache_(); // seat counts, reviews etc. may change
   try {
     if (act === 'book') return json_(book_(d));
     if (act === 'checkCode') return json_(checkCode_(d));
     if (act === 'waitlist') return json_(waitlist_(d));
     if (act === 'voucher') return json_(voucher_(d));
+    if (act === 'giftCard') return json_(giftCard_(d));
     if (act === 'review') return json_(review_(d));
     if (act === 'enquiry') return json_(enquiry_(d));
     if (act === 'commission') return json_(commission_(d));
@@ -301,12 +302,30 @@ function voucher_(d) {
     if (!allowed.includes(price) && price % 100) return { ok: false, error: 'amount', message: 'Choose a voucher amount.' };
   }
   const code = (kind === 'Workshop pass' ? 'PASS-' : 'GIFT-') + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase();   // 8 characters: about 4 billion combinations
-  const sh = sheet_(TAB.V);
+  // The buyer gets only an order number now; the card and its code are shown after the studio ticks Paid.
+  const ref = 'V-' + Utilities.getUuid().replace(/[^0-9A-F]/gi, '').slice(0, 6).toUpperCase();
+  const sh = ensure_(SpreadsheetApp.getActive(), TAB.V, HEAD.Vouchers);
   appendByHeader_(sh, { 'Code': code, 'Created': new Date(), 'Type': kind, 'Price (₹)': price, 'Value (₹)': value, 'Balance (₹)': value,
-    'Buyer': name, 'Buyer phone': "'" + phone, 'Buyer email': email, 'For': clean_(d.forName, 80), 'Message': clean_(d.message, 300), 'Paid': false, 'Status': 'Awaiting payment' });
+    'Buyer': name, 'Buyer phone': "'" + phone, 'Buyer email': email, 'For': clean_(d.forName, 80), 'Message': clean_(d.message, 300), 'Paid': false, 'Status': 'Awaiting payment', 'Order ref': ref });
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Paid')).insertCheckboxes();
-  notifyOwner_(s, `New ${kind} ${code}`, `${name} (${phone}) ordered a ${kind} worth ₹${value} for ₹${price}.\nWhen the UPI payment arrives, tick Paid in the Vouchers sheet to activate it.`);
-  return { ok: true, code, price, value, kind };
+  const site = String(s.siteUrl || 'https://rangpahadistudio.in').replace(/\/$/, '');
+  notifyOwner_(s, `New ${kind} order ${ref}`, `${name} (${phone}) ordered a ${kind} worth ₹${value} for ₹${price}. Order ${ref}, code ${code}.\n` +
+    `When the UPI payment arrives, tick Paid in the Vouchers sheet. Then send the buyer this link to get their card:\n${site}/?giftcard=${ref}`);
+  return { ok: true, ref, price, value, kind };
+}
+
+/* "Get my gift card": order number + the buyer's mobile. The card (with its code) is given only once Paid is ticked. */
+function giftCard_(d) {
+  if (limited_('giftcard', 60, 3600)) return { ok: false, error: 'busy', message: 'Too many tries just now. Please try again later.' };
+  const ref = clean_(d.ref, 20).toUpperCase().replace(/\s/g, ''), ph = phone_(d.phone).replace(/\D/g, '').slice(-10);
+  if (!ref || ph.length < 10) return { ok: false, error: 'missing', message: 'Please enter your order number and the mobile number you used.' };
+  const sh = sheet_(TAB.V); if (!sh) return { ok: false, error: 'notfound', message: 'We couldn’t find that order.' };
+  const row = readTable_(sh).find(x => String(x['Order ref']).trim().toUpperCase() === ref && String(x['Buyer phone']).replace(/\D/g, '').slice(-10) === ph);
+  if (!row) return { ok: false, error: 'notfound', message: 'We couldn’t find that order. Check the order number and the mobile number you used.' };
+  if (String(row['Status']).toLowerCase() === 'cancelled') return { ok: false, error: 'cancelled', message: 'This order was cancelled. Please message us on WhatsApp.' };
+  if (row['Paid'] !== true) return { ok: false, error: 'unpaid', message: 'Your payment isn’t confirmed yet. We’ll message you on WhatsApp as soon as it is.' };
+  return { ok: true, code: String(row['Code']), kind: String(row['Type'] || 'Gift voucher'), value: Number(row['Value (₹)']) || 0,
+    balance: Number(row['Balance (₹)']) || 0, forName: String(row['For'] || ''), message: String(row['Message'] || '') };
 }
 
 function review_(d) {
