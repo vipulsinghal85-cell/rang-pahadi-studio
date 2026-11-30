@@ -120,7 +120,7 @@ function sampleData(){
       w('s1','Aipan Art (Kumaoni folk)','Traditional Indian art',5,'11:00',150,12,1200,'per person','Beginner · Ages 14+','Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.',4),
       w('s2','Texture Art on Canvas','Mixed media & texture',6,'11:00',180,12,1800,'per person','Beginner','Build raised floral textures with modelling paste and palette knives on a 12×12 canvas.',9),
       w('s3','Acrylic Paint & Sip','Painting & drawing',6,'17:00',150,16,1500,'per person','No experience needed','A guided Mussoorie sunset painting with mocktails. Good for friends and date nights.',6),
-      w('s4',"Kids' Art Club (4 Saturdays)",'Kids',12,'10:00',90,15,3000,'per child / month','Ages 6–12','Drawing, colour and craft every Saturday. Screen-free and messy.',3),
+      w('s4',"Kids' Art Club (4 Saturdays)",'Kids',12,'10:00',90,15,3000,'per child / month','Ages 6+','Drawing, colour and craft every Saturday. Screen-free and messy.',3),
       w('s5','Candle Making: Scented Soy Candles','Candle making',13,'11:00',150,12,1500,'per person','Beginner · Ages 12+','Pour two scented soy candles in glass jars and decorate a pillar candle to take home.',10),
       w('s6','Block Printing on Tote','Handicrafts',19,'11:00',150,12,1500,'per person','All levels','Hand-block print a cotton tote with traditional wooden blocks and fabric colours.',2),
     ], gallery:[], reviews:[]
@@ -2057,7 +2057,7 @@ function openWaitlist(w){
 function openQuiz(){
   const ans = {};
   const Q = [
-    {k:'who', q:S.lang==='hi'?'कौन आ रहा है?':'Who’s coming?', o:[['me',S.lang==='hi'?'सिर्फ़ मैं':'Just me'],['friends',S.lang==='hi'?'दोस्तों या साथी के साथ':'Me with friends or my partner'],['kid',S.lang==='hi'?'मेरा बच्चा (6–12 साल)':'My child (ages 6–12)'],['group',S.lang==='hi'?'एक ग्रुप, पार्टी या टीम':'A group, party or team']]},
+    {k:'who', q:S.lang==='hi'?'कौन आ रहा है?':'Who’s coming?', o:[['me',S.lang==='hi'?'सिर्फ़ मैं':'Just me'],['friends',S.lang==='hi'?'दोस्तों या साथी के साथ':'Me with friends or my partner'],['kid',S.lang==='hi'?'मेरा बच्चा (5 साल+)':'My child (ages 5+)'],['group',S.lang==='hi'?'एक ग्रुप, पार्टी या टीम':'A group, party or team']]},
     {k:'what', q:S.lang==='hi'?'क्या सबसे मज़ेदार लगता है?':'What sounds most fun?', o:[['Traditional Indian art',S.lang==='hi'?'पारंपरिक लोक डिज़ाइन':'Traditional folk patterns'],['Painting & drawing',S.lang==='hi'?'रंग और पेंटिंग':'Painting with colour'],['Candle making',S.lang==='hi'?'खुशबूदार मोमबत्तियाँ बनाना':'Making scented candles'],['Handicrafts',S.lang==='hi'?'कुछ काम की चीज़ बनाना':'Making something useful (bags, decor)'],['Mixed media & texture',S.lang==='hi'?'बनावट और प्रयोग':'Textures and experiments']]},
     {k:'exp', q:S.lang==='hi'?'कितना अनुभव है?':'How much experience do you have?', o:[['none',S.lang==='hi'?'बिल्कुल नहीं':'None at all'],['some',S.lang==='hi'?'थोड़ा बहुत':'A little'],['lots',S.lang==='hi'?'मैं पहले से बनाता/बनाती हूँ':'I already make art']]},
   ];
@@ -2239,7 +2239,7 @@ function faqItems(st){
     ['क्या पहले से कला आनी चाहिए?','बिल्कुल नहीं। हर कार्यशाला शुरुआत से होती है और कलाकार हर कदम पर साथ रहती हैं।'],
     ['कीमत में क्या शामिल है?','सारी सामग्री: रंग, कैनवास, मोम, ब्रश, एप्रन। आप अपनी बनाई चीज़ घर ले जाते हैं।'],
     ['क्या पहनकर आएँ?','आरामदायक कपड़े जिन पर थोड़ा रंग लग जाए तो चिंता न हो। एप्रन हम देते हैं।'],
-    ['बच्चे किस उम्र से आ सकते हैं?','बच्चों का आर्ट क्लब 6–12 साल के लिए है। ज़्यादातर बड़ों की कार्यशालाएँ 12–14 साल से ऊपर के लिए हैं; छोटे बच्चे किसी बड़े के साथ आ सकते हैं।'],
+    ['बच्चे किस उम्र से आ सकते हैं?','बच्चों का आर्ट क्लब 6 साल और उससे ऊपर के लिए है, और क्रिसमस कार्यशालाएँ 5 साल से। बाकी कार्यशालाओं की न्यूनतम उम्र हर कार्ड पर लिखी है; छोटे बच्चे किसी बड़े के साथ आ सकते हैं। कोई ऊपरी उम्र सीमा नहीं है।'],
     ['भुगतान कैसे करें?','बुकिंग के बाद UPI QR कोड दिखता है। भुगतान करते ही आपकी सीट पक्की हो जाती है।'],
     ['क्या बुकिंग रद्द या बदल सकते हैं?', cancel],
     ['स्टूडियो कहाँ है? पार्किंग है?', `${addr} ${parking}`.trim()],
@@ -2250,7 +2250,7 @@ function faqItems(st){
     ['Do I need any art experience?','Not at all. Every workshop starts from the basics, and the artist guides you step by step.'],
     ['What’s included in the price?','All materials: paints, canvas, wax, brushes and aprons. You take home what you make.'],
     ['What should I wear?','Comfortable clothes you don’t mind getting a little paint or wax on. We provide aprons.'],
-    ['How old do kids need to be?','The Kids’ Art Club is for ages 6–12. Most adult workshops are for ages 12–14 and up; younger children can join with an adult.'],
+    ['How old do kids need to be?','The Kids’ Art Club is for ages 6 and up, and the Christmas workshops for ages 5 and up. Every other workshop shows its minimum age on the card; younger children can join with an adult. There is no upper age limit.'],
     ['How do I pay?','After you book, you’ll see a UPI QR code with the exact amount. Your seat is confirmed once the payment comes through.'],
     ['Can I cancel or change my date?', cancel],
     ['Where is the studio? Is there parking?', `${addr} ${parking}`.trim()],
