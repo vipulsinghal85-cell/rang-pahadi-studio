@@ -74,7 +74,7 @@ function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch
  * Every morning after 8 AM, warmCache (which already runs every 5 minutes) emails a summary of the
  * previous day to notifyEmail, once. No extra trigger to set up. */
 function ping_(d) {
-  const kind = ({ visit: 'visit', aipan: 'aipan', texture: 'texture', sheet: 'sheet' })[String(d.kind)];
+  const kind = ({ visit: 'visit', aipan: 'aipan', texture: 'texture', sheet: 'sheet', cookieyes: 'cookieyes', cookieno: 'cookieno' })[String(d.kind)];
   if (!kind || limited_('ping', 600, 600)) return { ok: true };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return { ok: true };
@@ -141,7 +141,8 @@ function maybeDailyDigest_() {
     `Visits:                 ${st.visit || 0}`,
     `Tried Aipan:            ${st.aipan || 0}`,
     `Tried texture art:      ${st.texture || 0}`,
-    `Colouring sheet downloads: ${st.sheet || 0}`, '',
+    `Colouring sheet downloads: ${st.sheet || 0}`,
+    `Cookie box: ${st.cookieyes || 0} allowed, ${st.cookieno || 0} said no (the rest ignored it)`, '',
     `Aipan challenge entries: ${n.entries}`,
     `Bookings:               ${n.bookings}`,
     `Custom artwork requests: ${n.commissions}`,
