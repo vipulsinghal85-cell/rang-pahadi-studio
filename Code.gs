@@ -331,6 +331,7 @@ function junkText_(t){
   if (/(\p{L}{2})\1{2,}|(\p{L}{3})\2/iu.test(chars)) return 'junk';   // asadadad, asdasd, lololol
   if (/qwert|asdf|zxcv|hjkl|sdfg|dfgh|fghj|ghjk|wert|erty|xcvb|cvbn|vbnm|uiop/i.test(s)) return 'junk';
   if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(s)) return 'junk';
+  if (letters.length >= 4 && /^[asdfghjkl\s.,!?]+$/i.test(s)) return 'junk';   // asdssd, sdasd: only home-row keys
   if (s.split(/\s+/).some(w => w.length > 25)) return 'junk';
   if ((s.match(/\b[a-z]{6,}\b/gi) || []).some(w => !/[aeiouy]/i.test(w))) return 'junk';
   return '';
