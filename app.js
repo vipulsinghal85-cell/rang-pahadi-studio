@@ -100,7 +100,7 @@ const wPrice = w => { const {was, name} = wOffer(w), hi = S.lang==='hi', pc = wa
   return [was ? el('s',{class:'was','aria-label':(hi?'पहले ':'was ')+inr(was)}, inr(was)) : null, was ? ' ' : null, inr(w.price), ' ', el('small',null, wUnit(w)),
     was ? el('span',{class:'offer'}, (nm ? nm + ' · ' : '') + (hi ? `${pc}% कम` : `${pc}% off`)) : null, wIncl(w)].filter(Boolean); };
 const wIncl = w => { const kid = w.category === 'Kids', hi = S.lang==='hi';
-  return el('span',{class:'incl'}, hi ? (kid ? 'फ़ीस में सारी सामग्री शामिल · बच्चा अपनी बनाई चीज़ घर ले जाता है' : 'फ़ीस में सारी सामग्री शामिल · अपनी बनाई चीज़ घर ले जाइए')
+  return el('span',{class:'incl'}, hi ? 'फ़ीस में सारी सामग्री शामिल · अपनी बनाई चीज़ घर ले जाइए'
                                        : (kid ? 'Fee includes all materials · your child takes home what they make' : 'Fee includes all materials · you take home what you make')); };
 
 /* ------------------------------------------------------------ sample data */
