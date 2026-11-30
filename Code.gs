@@ -714,11 +714,11 @@ function setup() {
   const w = ensure_(ss, TAB.W, HEAD.Workshops);
   if (w.getLastRow() < 2) {
     const rows = [
-      ['w01', 'Aipan Art (Kumaoni folk)', 'Traditional Indian art', '2026-11-07', '11:00', 150, 12, 1200, 'per person', 'Beginner · Ages 14+', 'Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.', 'Open'],
+      ['w01', 'Aipan Art (Kumaoni folk)', 'Traditional Indian art', '2026-11-07', '11:00', 150, 12, 1200, 'per person', 'Beginner · Ages 5+', 'Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.', 'Open'],
       ['w02', 'Texture Art on Canvas', 'Mixed media & texture', '2026-11-08', '11:00', 180, 12, 1800, 'per person', 'Beginner', 'Build raised floral textures with modelling paste and palette knives on a 12×12 canvas.', 'Open'],
       ['w03', 'Acrylic Paint & Sip', 'Painting & drawing', '2026-11-08', '17:00', 150, 16, 1500, 'per person', 'No experience needed', 'A guided Mussoorie sunset painting with mocktails. Good for friends and date nights.', 'Open'],
       ['w04', "Kids' Art Club (4 Saturdays)", 'Kids', '2026-11-14', '10:00', 90, 15, 3000, 'per child / month', 'Ages 5+', 'Drawing, colour and craft every Saturday in November. Screen-free and messy.', 'Open'],
-      ['w05', 'Candle Making: Scented Soy Candles', 'Candle making', '2026-11-15', '11:00', 150, 12, 1500, 'per person', 'Beginner · Ages 12+', 'Pour two scented soy candles in glass jars and decorate a pillar candle to take home.', 'Open'],
+      ['w05', 'Candle Making: Scented Soy Candles', 'Candle making', '2026-11-15', '11:00', 150, 12, 1500, 'per person', 'Beginner · Ages 5+ · Children need a parent with them', 'Pour two scented soy candles in glass jars and decorate a pillar candle to take home.', 'Open'],
       ['w06', 'Block Printing on Tote', 'Handicrafts', '2026-11-21', '11:00', 150, 12, 1500, 'per person', 'All levels', 'Hand-block print a cotton tote with traditional wooden blocks and fabric colours.', 'Open'],
     ];
     w.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
