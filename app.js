@@ -91,13 +91,17 @@ const wDesc = w => (S.lang === 'hi' && w.descriptionHi) ? w.descriptionHi : w.de
 const wOffer = w => { const m = String(w.unit||'').match(/^(.*?)\s*[·,|-]?\s*\bwas\s*₹?\s*([\d,]+)\s*(?:[·,|-]\s*(.+))?$/i);
   if (!m) return { unit: String(w.unit||'').trim(), was: 0, name: '' };
   const n = Number(m[2].replace(/,/g,'')); return { unit: m[1].trim(), was: n > (w.price||0) ? n : 0, name: (m[3]||'').trim() }; };
-const OFFER_HI = {'inauguration discount':'उद्घाटन छूट','inauguration offer':'उद्घाटन ऑफ़र','christmas offer':'क्रिसमस ऑफ़र','launch offer':'लॉन्च ऑफ़र'};
+const OFFER_HI = {'inauguration discount':'उद्घाटन छूट','inauguration offer':'उद्घाटन ऑफ़र','christmas offer':'क्रिसमस ऑफ़र','launch offer':'लॉन्च ऑफ़र','introductory offer':'शुरुआती ऑफ़र','introductory price':'शुरुआती दाम'};
 const wUnit = w => { const u = wOffer(w).unit;
-  return (S.lang === 'hi' && (!u || u === 'per person')) ? 'प्रति व्यक्ति' : (u || 'per person'); };
+  if (S.lang === 'hi') { if (!u || u === 'per person') return 'प्रति व्यक्ति'; if (u === 'per child') return 'प्रति बच्चा'; }
+  return u || 'per person'; };
 const wPrice = w => { const {was, name} = wOffer(w), hi = S.lang==='hi', pc = was ? Math.round((1-w.price/was)*100) : 0;
   const nm = name ? (hi ? (OFFER_HI[name.toLowerCase()] || name) : name) : '';
   return [was ? el('s',{class:'was','aria-label':(hi?'पहले ':'was ')+inr(was)}, inr(was)) : null, was ? ' ' : null, inr(w.price), ' ', el('small',null, wUnit(w)),
-    was ? el('span',{class:'offer'}, (nm ? nm + ' · ' : '') + (hi ? `${pc}% कम` : `${pc}% off`)) : null].filter(Boolean); };
+    was ? el('span',{class:'offer'}, (nm ? nm + ' · ' : '') + (hi ? `${pc}% कम` : `${pc}% off`)) : null, wIncl(w)].filter(Boolean); };
+const wIncl = w => { const kid = w.category === 'Kids', hi = S.lang==='hi';
+  return el('span',{class:'incl'}, hi ? (kid ? 'फ़ीस में सारी सामग्री शामिल · बच्चा अपनी बनाई चीज़ घर ले जाता है' : 'फ़ीस में सारी सामग्री शामिल · अपनी बनाई चीज़ घर ले जाइए')
+                                       : (kid ? 'Fee includes all materials · your child takes home what they make' : 'Fee includes all materials · you take home what you make')); };
 
 /* ------------------------------------------------------------ sample data */
 function sampleData(){
@@ -789,6 +793,10 @@ html.modal-open{overflow:hidden}
 .wsd-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:-24px;z-index:2;   /* -24px = the overlay's bottom padding, so the bar sits flush with the screen edge */background:var(--surface);margin:0 -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);box-shadow:0 -8px 18px rgba(40,20,10,.06)}
 .wsd-foot .price{font-size:24px;font-weight:800}
 .price .was{font-size:.62em;font-weight:600;color:var(--muted,#7a6f66);text-decoration-thickness:2px;text-decoration-color:#c0392b}
+.incl-note{margin:-4px 0 10px;font-size:13px;font-weight:600;color:var(--deodar,#2f5240)}
+.incl-note::before{content:'✓ '}
+.price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
+.price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
 .wsd-btns{display:flex;gap:8px;flex-wrap:wrap}
 .wsd-cal{font-size:14px;color:var(--muted);align-self:flex-start;margin-top:-4px}
@@ -1988,6 +1996,7 @@ function openBooking(w){
       el('label',{class:'full'}, t('code'), el('div',{class:'inline'}, code, el('button',{type:'button',class:'btn btn-ghost',onclick:applyCode},t('apply'))), codeMsg),
       field(t('note'), note, true), el('label',{class:'hp','aria-hidden':'true'},'Leave empty', hp)),
     el('div',{class:'summary'}, el('div',{class:'sumrow'}, el('span',null,t('subtotal')), sub), discRow, el('div',{class:'sumrow total-row'}, el('span',null,t('total')), tot)),
+    el('p',{class:'incl-note',style:'margin:8px 0 0'}, wIncl(w).textContent),
     !API ? el('p',{class:'meta',style:'margin:10px 0 0'},'Send your booking on WhatsApp and the studio will confirm your seat.') : null,
     err,
     el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), wa, API ? submit : null));
@@ -2015,6 +2024,7 @@ function showBooked(w, seats, out, email){
     el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'},t('received')),
     el('h2',{style:'margin-top:6px'}, t('see_you')),
     el('p',{class:'desc'}, `${wTitle(w)} · ${fmtDay(w.date)} · ${fmtTime(w.start)} · ${seats} × ${inr(w.price)}`),
+    el('p',{class:'incl-note'}, wIncl(w).textContent),
     el('div',{class:'total'}, el('span',null,t('booking_id')), el('span',{class:'confirm-id'}, out.id)),
     amount > 0 ? payBlock(amount, `${out.id} ${w.title}`.slice(0,60), `Hi! I booked ${seats} seat(s) for "${w.title}" on ${fmtDay(w.date)}. Booking ID ${out.id}. Sharing my UPI payment of ${inr(amount)}.`)
                : el('div',{class:'info',style:'margin-top:12px'}, t('nothing_to_pay')),
