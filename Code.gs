@@ -15,7 +15,7 @@ const TAB = { W: 'Workshops', B: 'Bookings', S: 'Settings', O: 'Overview', V: 'V
 const HEAD = {
   Workshops: ['ID', 'Title', 'Category', 'Date', 'Start time', 'Duration (min)', 'Seats', 'Price (₹)', 'Price label', 'Level', 'Description', 'Status', 'Photo', 'Title (Hindi)', 'Description (Hindi)'],
   Bookings: ['Booking ID', 'Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Amount (₹)', 'Note', 'Source', 'Paid', 'Status', 'Email', 'Code used', 'Discount (₹)', 'Reminder sent'],
-  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref'],
+  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref', 'Card sent'],
   Coupons: ['Code', 'Type', 'Value', 'Valid until', 'Max uses', 'Used', 'Active', 'Note'],
   Waitlist: ['Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Contacted'],
   Reviews: ['Created', 'Name', 'Workshop', 'Rating', 'Review', 'Show on website'],
@@ -66,7 +66,49 @@ function refreshPublicCache_() {
   return data;
 }
 function clearPublicCache_() { try { CacheService.getScriptCache().remove(PUBLIC_CACHE); } catch (e) {} }
-function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} }
+function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} try { sendPaidVouchers_(); } catch (e) {} }
+
+/* Gift cards go out by themselves: within 5 minutes of you ticking Paid in Vouchers, the buyer is emailed their card
+ * (if they gave an email) and you get an email with a one-tap WhatsApp button to send it to them too.
+ * "Card sent" records when, so nothing is sent twice. */
+function sendPaidVouchers_() {
+  const sh = sheet_(TAB.V); if (!sh || sh.getLastRow() < 2) return;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+  if (!head.includes('Card sent')) ensure_(SpreadsheetApp.getActive(), TAB.V, HEAD.Vouchers);
+  const rows = readTable_(sh), sentCol = colOf_(sh, 'Card sent');
+  const todo = rows.map((r, i) => ({ r, i })).filter(x => x.r['Paid'] === true && !x.r['Card sent'] && x.r['Code'] && String(x.r['Status']).toLowerCase() !== 'cancelled');
+  if (!todo.length) return;
+  const s = readSettings_(), site = String(s.siteUrl || 'https://rangpahadistudio.in').replace(/\/$/, ''), studio = s.name || 'Rang Pahadi Studio';
+  todo.slice(0, 10).forEach(({ r, i }) => {
+    const code = String(r['Code']), ref = String(r['Order ref'] || ''), value = Number(r['Value (₹)']) || 0;
+    const buyer = String(r['Buyer'] || ''), first = buyer.split(' ')[0] || 'there', forName = String(r['For'] || ''), email = String(r['Buyer email'] || '').trim();
+    const ph = String(r['Buyer phone'] || '').replace(/\D/g, '').slice(-10);
+    const link = ref && ph ? `${site}/?giftcard=${ref}&p=${ph}` : site;
+    const amount = '₹' + value.toLocaleString('en-IN');
+    let emailed = false;
+    if (email && /@/.test(email)) {
+      const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1f1a17">
+        <p>Hi ${first},</p><p>Thank you! Your payment is confirmed. Here is your gift card${forName ? ' for ' + forName : ''}:</p>
+        <div style="background:#9b3a22;color:#fff;border-radius:16px;padding:28px 30px;margin:16px 0">
+          <div style="font-size:13px;font-weight:bold;letter-spacing:1px">${studio.toUpperCase()} · GIFT VOUCHER</div>
+          <div style="font-size:52px;font-weight:800;margin:10px 0 0">${amount}</div>
+          <div style="font-size:22px;font-style:italic;margin:2px 0 18px">${forName ? 'for ' + forName : 'to spend on any workshop'}</div>
+          ${r['Message'] ? `<div style="font-size:15px;margin:0 0 18px">${String(r['Message']).replace(/</g, '&lt;')}</div>` : ''}
+          <div style="background:#fffaf2;color:#1f1a17;border-radius:12px;padding:12px 16px;display:inline-block">
+            <div style="font-size:11px;font-weight:bold">CODE</div><div style="font-size:26px;font-weight:800">${code}</div></div></div>
+        <p>Enter the code when booking any workshop at <a href="${site}">${site.replace(/^https?:\/\//, '')}</a>.</p>
+        <p><a href="${link}">Open and save the card as a picture</a> to share it on WhatsApp.</p>
+        <p>${studio}</p></div>`;
+      try { MailApp.sendEmail({ to: email, subject: `Your ${studio} gift card (${amount})`, htmlBody: html, name: studio }); emailed = true; } catch (e) {}
+    }
+    const waText = `Hi ${first}! Thank you, your payment is confirmed. Here is your ${studio} gift card${forName ? ' for ' + forName : ''} (${amount}):\n${link}\nCode: ${code}\nEnter it when booking any workshop.`;
+    const wa = ph ? `https://wa.me/91${ph}?text=${encodeURIComponent(waText)}` : '';
+    notifyOwner_(s, `Gift card ready: ${ref || code} for ${buyer}`,
+      `${buyer} paid for a ${amount} gift card${forName ? ' for ' + forName : ''}. ${emailed ? 'The card was emailed to ' + email + '.' : 'They gave no email, so please send it on WhatsApp.'}\n\n` +
+      (wa ? `Send it on WhatsApp (one tap):\n${wa}\n` : '') + `\nCard link: ${link}\nCode: ${code}`);
+    sh.getRange(i + 2, sentCol).setValue(new Date());
+  });
+}
 
 /* ============================================ daily summary email
  * The website sends an anonymous "ping" once per visit, and once when someone first draws in the Aipan
@@ -310,7 +352,7 @@ function voucher_(d) {
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Paid')).insertCheckboxes();
   const site = String(s.siteUrl || 'https://rangpahadistudio.in').replace(/\/$/, '');
   notifyOwner_(s, `New ${kind} order ${ref}`, `${name} (${phone}) ordered a ${kind} worth ₹${value} for ₹${price}. Order ${ref}, code ${code}.\n` +
-    `When the UPI payment arrives, tick Paid in the Vouchers sheet. Then send the buyer this link to get their card:\n${site}/?giftcard=${ref}`);
+    `When the UPI payment arrives, tick Paid in the Vouchers sheet. Within 5 minutes the card is emailed to the buyer, and you get a one-tap WhatsApp message to send it too.`);
   return { ok: true, ref, price, value, kind };
 }
 

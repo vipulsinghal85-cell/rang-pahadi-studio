@@ -807,6 +807,7 @@ html.modal-open{overflow:hidden}
 .gc-preview canvas{filter:saturate(.85);opacity:.9}
 .gc-stamp{display:inline-block;margin:0 0 8px;background:#1f1a17;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:5px 12px}
 .gc-get{margin:14px 0 0;font-size:15px}
+.gift-grid:has(> :only-child){grid-template-columns:minmax(0,560px)}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--geru);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
@@ -1171,11 +1172,8 @@ function giftSection(){
       el('div',{class:'gift-card voucher-card'},
         el('div',{class:'gift-motif','aria-hidden':'true',html:motif('aipan')}),
         el('div',{class:'eyebrow'},t('voucher')), el('div',{class:'gift-price'}, t('from'),' ',inr(Math.min(...amounts))),
-        el('p',null,t('voucher_d')), el('button',{type:'button',class:'btn btn-onband',onclick:()=>openGift('voucher')},t('buy'))),
-      el('div',{class:'gift-card pass-card'},
-        el('div',{class:'gift-motif','aria-hidden':'true',html:motif('block')}),
-        el('div',{class:'eyebrow'},t('pass')), el('div',{class:'gift-price'}, inr(pp),' → ',inr(pv)),
-        el('p',null,t('pass_d',inr(pp),inr(pv))), el('button',{type:'button',class:'btn btn-onband',onclick:()=>openGift('pass')},t('buy')))),
+        el('p',null,t('voucher_d')), el('button',{type:'button',class:'btn btn-onband',onclick:()=>openGift('voucher')},t('buy')))),
+
     el('p',{class:'gc-get'}, S.lang==='hi'?'भुगतान कर दिया? ':'Already paid? ', el('button',{type:'button',class:'linkbtn',onclick:()=>openGiftCard('')}, S.lang==='hi'?'मेरा गिफ़्ट कार्ड पाएँ →':'Get my gift card →')));
 }
 
@@ -2136,7 +2134,7 @@ function openGift(kind){
         isPass ? null : el('div',{class:'full'}, el('div',{class:'meta',style:'font-weight:700;margin-bottom:6px'}, S.lang==='hi'?'राशि':'Amount'), amtBtns),
         isPass ? null : field(S.lang==='hi'?'किसके लिए':'For (their name)', forName),
         isPass ? null : field(S.lang==='hi'?'संदेश':'Message on the card', message, true),
-        field(t('name'), name, true), field(t('mobile'), phone), field('Email', email), el('label',{class:'hp'},hp)),
+        field(t('name'), name, true), field(t('mobile'), phone), field(S.lang==='hi'?'ईमेल (कार्ड यहाँ भेजेंगे)':'Email (we’ll send the card here)', email), el('label',{class:'hp'},hp)),
       err, el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), send))));
 }
 /* After an order the buyer sees an order number, a preview with the code hidden, and how to pay. The real card
@@ -2151,15 +2149,15 @@ function showVoucher(r, p){
     ref ? el('div',{class:'gc-ref'}, el('span',{class:'meta'}, hi?'ऑर्डर नंबर':'Order number'), copyChip(ref)) : null,
     payBlock(r.price, `${ref || r.code} ${r.kind}`, `Hi! I ordered a ${r.kind} (${inr(r.value)})${ref?', order '+ref:''}. Sharing my UPI payment of ${inr(r.price)}.`),
     el('p',{class:'desc gc-next'}, hi
-      ? `भुगतान की पुष्टि होते ही आपका गिफ़्ट कार्ड (कोड के साथ) तैयार हो जाएगा। हम WhatsApp पर लिंक भेजेंगे${ref?`, या "गिफ़्ट" सेक्शन में "मेरा गिफ़्ट कार्ड" पर टैप करके ऑर्डर नंबर ${ref} और अपना मोबाइल नंबर डालें`:''}।`
-      : `Your gift card, with its code, is ready as soon as the studio confirms your payment. We’ll WhatsApp you a link${ref?`, or tap “Get my gift card” in the Gift section and enter order ${ref} with your mobile number`:''}.`),
+      ? `भुगतान की पुष्टि होते ही हम आपका गिफ़्ट कार्ड (कोड के साथ) ${p.email?'ईमेल और ':''}WhatsApp पर भेज देंगे।`
+      : `As soon as the studio confirms your payment, we’ll send your gift card, with its code, to ${p.email?'your email and ':''}WhatsApp.`),
     el('div',{class:'gc-preview'}, el('span',{class:'gc-stamp'}, hi?'प्रीव्यू · भुगतान के बाद कोड':'Preview · code after payment'), canvas),
     el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('done')))), 'wide');
 }
-function openGiftCard(prefRef){
+function openGiftCard(prefRef, prefPhone){
   const hi = S.lang==='hi';
   const ref = el('input',{value:prefRef||'',autocapitalize:'characters',placeholder:'V-1A2B3C',style:'text-transform:uppercase'});
-  const phone = el('input',{inputmode:'tel',autocomplete:'tel',placeholder:'10-digit mobile'});
+  const phone = el('input',{inputmode:'tel',autocomplete:'tel',placeholder:'10-digit mobile',value:prefPhone||''});
   const err = el('div',{class:'err',role:'alert'});
   const go = el('button',{type:'button',class:'btn btn-primary',onclick:async()=>{
     err.textContent = '';
@@ -2175,6 +2173,7 @@ function openGiftCard(prefRef){
     el('p',{class:'desc'}, hi?'ऑर्डर नंबर और वही मोबाइल नंबर डालें जो ऑर्डर करते समय दिया था। भुगतान की पुष्टि के बाद कार्ड यहाँ दिखेगा।':'Enter your order number and the mobile number you ordered with. Your card appears here once your payment is confirmed.'),
     el('div',{class:'form'}, field(hi?'ऑर्डर नंबर':'Order number', ref), field(t('mobile'), phone)),
     err, el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), go)));
+  if (prefRef && digits(prefPhone||'').length >= 10) go.click();   // link from the studio: open the card straight away
 }
 function showGiftCard(r){
   const hi = S.lang==='hi';
@@ -2532,7 +2531,7 @@ try { const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (
 render();
 load();
 ping('visit');
-try { const gc = new URLSearchParams(location.search).get('giftcard'); if (gc) setTimeout(() => openGiftCard(gc.toUpperCase()), 600); } catch {}
+try { const q = new URLSearchParams(location.search), gc = q.get('giftcard'); if (gc) setTimeout(() => openGiftCard(gc.toUpperCase(), q.get('p') || ''), 600); } catch {}
 setTimeout(() => consentBanner(false), 1500);
 setInterval(() => { if (!document.hidden && API && !document.getElementById('modalRoot').children.length) load(); }, 120000);
 })();
