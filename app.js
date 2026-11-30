@@ -288,6 +288,9 @@ function feedbackStrip(){
 async function api(action, data){
   const res = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data})});
   const out = await res.json();
+  // The server answers the spam trap with a fake success (id RP-OK, no real code). If a real visitor ever lands
+  // there, show an error instead of a ₹0 voucher or a fake booking.
+  if (out && out.ok && out.id === 'RP-OK') return { ok: false, error: 'trap', message: S.lang==='hi' ? 'माफ़ कीजिए, यह भेजा नहीं जा सका। कृपया पेज दोबारा खोलकर फिर कोशिश करें, या हमें WhatsApp करें।' : 'Sorry, that didn’t go through. Please reload the page and try again, or message us on WhatsApp.' };
   if (out && out.ok && TRACK_NAMES[action]) track(TRACK_NAMES[action], action === 'book' ? {value: Number(out.amount)||0, currency:'INR'} : {});
   return out;
 }
@@ -1939,7 +1942,9 @@ try { localStorage.removeItem('rp-contact'); } catch {}
 function loadContact(){ return {}; }
 function saveContact(){}
 const field = (label, input, full) => el('label',{class:full?'full':null}, label, input);
-const honeypot = () => el('input',{tabindex:'-1',autocomplete:'off',class:'hp','aria-hidden':'true'});
+/* Spam trap: real people never see or fill this. visibility:hidden (in .hp) and the ignore flags stop browsers and
+ * password managers from autofilling it, which used to send real orders into the trap (₹0 voucher, code "undefined"). */
+const honeypot = () => el('input',{tabindex:'-1',autocomplete:'off',name:'rp_trap_x',class:'hp','aria-hidden':'true','data-lpignore':'true','data-1p-ignore':'true','data-bwignore':'true','data-form-type':'other'});
 function validPerson(name, phone, err){
   if (!name.value.trim()) { err.textContent = t('err_name'); name.focus(); return false; }
   if (digits(phone.value).length < 10) { err.textContent = t('err_phone'); phone.focus(); return false; }

@@ -198,7 +198,7 @@ html{scroll-behavior:smooth}
 .navlinks a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:6px 10px;border-radius:8px}
 .navlinks a:hover{color:var(--ink);background:var(--surface)}
 .confirm-id{font-family:var(--display);font-size:28px;font-weight:800;letter-spacing:.04em;color:var(--geru)}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none}
 .demo{background:var(--warn-soft);color:var(--warn);font-size:13px;text-align:center;padding:8px 16px}
 .updated{font-size:12px;color:var(--muted)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
