@@ -87,12 +87,17 @@ const wTitle = w => (S.lang === 'hi' && w.titleHi) ? w.titleHi : w.title;
 const wDesc = w => (S.lang === 'hi' && w.descriptionHi) ? w.descriptionHi : w.description;
 /* A Christmas-style offer: put "was ₹1,800" in the Sheet's Price label (e.g. "per person · was ₹1,800") and the card
  * shows the old price struck through before the new one. */
-const wWas = w => { const m = String(w.unit||'').match(/\bwas\s*₹?\s*([\d,]+)/i); const n = m ? Number(m[1].replace(/,/g,'')) : 0; return n > (w.price||0) ? n : 0; };
-const wUnit = w => { const u = String(w.unit||'').replace(/\s*[·,|-]?\s*\bwas\s*₹?\s*[\d,]+/i,'').trim();
+// Price label "per person · was ₹1,800 · Inauguration discount" → unit, old price, offer name
+const wOffer = w => { const m = String(w.unit||'').match(/^(.*?)\s*[·,|-]?\s*\bwas\s*₹?\s*([\d,]+)\s*(?:[·,|-]\s*(.+))?$/i);
+  if (!m) return { unit: String(w.unit||'').trim(), was: 0, name: '' };
+  const n = Number(m[2].replace(/,/g,'')); return { unit: m[1].trim(), was: n > (w.price||0) ? n : 0, name: (m[3]||'').trim() }; };
+const OFFER_HI = {'inauguration discount':'उद्घाटन छूट','inauguration offer':'उद्घाटन ऑफ़र','christmas offer':'क्रिसमस ऑफ़र','launch offer':'लॉन्च ऑफ़र'};
+const wUnit = w => { const u = wOffer(w).unit;
   return (S.lang === 'hi' && (!u || u === 'per person')) ? 'प्रति व्यक्ति' : (u || 'per person'); };
-const wPrice = w => { const was = wWas(w);
-  return [was ? el('s',{class:'was','aria-label':(S.lang==='hi'?'पहले ':'was ')+inr(was)}, inr(was)) : null, was ? ' ' : null, inr(w.price), ' ', el('small',null, wUnit(w)),
-    was ? el('span',{class:'offer'}, S.lang==='hi' ? `${Math.round((1-w.price/was)*100)}% कम` : `${Math.round((1-w.price/was)*100)}% off`) : null].filter(Boolean); };
+const wPrice = w => { const {was, name} = wOffer(w), hi = S.lang==='hi', pc = was ? Math.round((1-w.price/was)*100) : 0;
+  const nm = name ? (hi ? (OFFER_HI[name.toLowerCase()] || name) : name) : '';
+  return [was ? el('s',{class:'was','aria-label':(hi?'पहले ':'was ')+inr(was)}, inr(was)) : null, was ? ' ' : null, inr(w.price), ' ', el('small',null, wUnit(w)),
+    was ? el('span',{class:'offer'}, (nm ? nm + ' · ' : '') + (hi ? `${pc}% कम` : `${pc}% off`)) : null].filter(Boolean); };
 
 /* ------------------------------------------------------------ sample data */
 function sampleData(){
@@ -784,7 +789,7 @@ html.modal-open{overflow:hidden}
 .wsd-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:-24px;z-index:2;   /* -24px = the overlay's bottom padding, so the bar sits flush with the screen edge */background:var(--surface);margin:0 -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);box-shadow:0 -8px 18px rgba(40,20,10,.06)}
 .wsd-foot .price{font-size:24px;font-weight:800}
 .price .was{font-size:.62em;font-weight:600;color:var(--muted,#7a6f66);text-decoration-thickness:2px;text-decoration-color:#c0392b}
-.price .offer{display:inline-block;margin-left:6px;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
+.price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
 .wsd-btns{display:flex;gap:8px;flex-wrap:wrap}
 .wsd-cal{font-size:14px;color:var(--muted);align-self:flex-start;margin-top:-4px}
 @media (max-width:480px){.wsd-facts{grid-template-columns:1fr}.wsd-btns{width:100%}.wsd-btns .btn{flex:1;justify-content:center;padding-inline:10px;white-space:nowrap}.wsd-btns .wsd-close{flex:0 0 auto}}
