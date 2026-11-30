@@ -91,6 +91,9 @@ const wDesc = w => (S.lang === 'hi' && w.descriptionHi) ? w.descriptionHi : w.de
 const wOffer = w => { const m = String(w.unit||'').match(/^(.*?)\s*[·,|-]?\s*\bwas\s*₹?\s*([\d,]+)\s*(?:[·,|-]\s*(.+))?$/i);
   if (!m) return { unit: String(w.unit||'').trim(), was: 0, name: '' };
   const n = Number(m[2].replace(/,/g,'')); return { unit: m[1].trim(), was: n > (w.price||0) ? n : 0, name: (m[3]||'').trim() }; };
+const hiLevel = s => String(s||'').replace(/no experience needed/i,'अनुभव ज़रूरी नहीं').replace(/all levels/i,'सभी के लिए').replace(/beginner/i,'शुरुआती')
+  .replace(/\bages\s*/i,'उम्र ').replace(/children need a parent with them/i,'बच्चों के साथ माता-पिता ज़रूरी').replace(/with a parent/i,'माता-पिता के साथ');
+const wLevel = w => S.lang==='hi' ? hiLevel(w.level) : w.level;
 const OFFER_HI = {'inauguration discount':'उद्घाटन छूट','inauguration offer':'उद्घाटन ऑफ़र','christmas offer':'क्रिसमस ऑफ़र','launch offer':'लॉन्च ऑफ़र','introductory offer':'शुरुआती ऑफ़र','introductory price':'शुरुआती दाम'};
 const wUnit = w => { const u = wOffer(w).unit;
   if (S.lang === 'hi' && (!u || /^per (person|child)\b/i.test(u))) return 'प्रति व्यक्ति' + u.replace(/^per (person|child)/i,'').replace(/\/\s*month/i,'/ माह').replace(/\/\s*(\d+) days?/i,'/ $1 दिन');
@@ -117,11 +120,11 @@ function sampleData(){
       artistBio:'Akanksha Singhal is a Dehradun-based artist working across painting, mixed media, texture art and traditional Indian folk forms. She started Rang Pahadi Studio to share the joy of making art with anyone who walks in, from first-timers to practising artists.',
       artistQuote:'Everyone can make art. Most people just need a table, good materials and an afternoon.' },
     workshops:[
-      w('s1','Aipan Art (Kumaoni folk)','Traditional Indian art',5,'11:00',150,12,1200,'per person','Beginner · Ages 14+','Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.',4),
+      w('s1','Aipan Art (Kumaoni folk)','Traditional Indian art',5,'11:00',150,12,1200,'per person','Beginner · Ages 5+','Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.',4),
       w('s2','Texture Art on Canvas','Mixed media & texture',6,'11:00',180,12,1800,'per person','Beginner','Build raised floral textures with modelling paste and palette knives on a 12×12 canvas.',9),
       w('s3','Acrylic Paint & Sip','Painting & drawing',6,'17:00',150,16,1500,'per person','No experience needed','A guided Mussoorie sunset painting with mocktails. Good for friends and date nights.',6),
       w('s4',"Kids' Art Club (4 Saturdays)",'Kids',12,'10:00',90,15,3000,'per child / month','Ages 5+','Drawing, colour and craft every Saturday. Screen-free and messy.',3),
-      w('s5','Candle Making: Scented Soy Candles','Candle making',13,'11:00',150,12,1500,'per person','Beginner · Ages 12+','Pour two scented soy candles in glass jars and decorate a pillar candle to take home.',10),
+      w('s5','Candle Making: Scented Soy Candles','Candle making',13,'11:00',150,12,1500,'per person','Beginner · Ages 5+ · Children need a parent with them','Pour two scented soy candles in glass jars and decorate a pillar candle to take home.',10),
       w('s6','Block Printing on Tote','Handicrafts',19,'11:00',150,12,1500,'per person','All levels','Hand-block print a cotton tote with traditional wooden blocks and fabric colours.',2),
     ], gallery:[], reviews:[]
   };
@@ -726,7 +729,7 @@ function workshopCard(w){
     top,
     el('div',{class:'card-body'},
       el('div',{class:'when'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h3',null, el('button',{type:'button',class:'ws-open','aria-haspopup':'dialog'}, wTitle(w))))),
-      el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}${w.level?' · '+w.level:''}`),
+      el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}${w.level?' · '+wLevel(w):''}`),
       wDesc(w) ? el('p',{class:'desc'}, wDesc(w)) : null,
       w.status==='cancelled' ? el('span',{class:'pill bad'},t('cancelled')) : seatMeter(w),
       el('div',{class:'cardfoot'}, el('div',{class:'price'}, ...wPrice(w)), bookOrWait(w))));
@@ -754,7 +757,7 @@ function openWorkshop(w){
       el('ul',{class:'wsd-facts'},
         el('li',null, el('span',{'aria-hidden':'true'},'📅'), fmtDay(w.date)),
         el('li',null, el('span',{'aria-hidden':'true'},'⏰'), `${fmtTime(w.start)} · ${fmtDur(w.durationMins)}`),
-        w.level ? el('li',null, el('span',{'aria-hidden':'true'},'🎨'), w.level) : null,
+        w.level ? el('li',null, el('span',{'aria-hidden':'true'},'🎨'), wLevel(w)) : null,
         el('li',null, el('span',{'aria-hidden':'true'},'📍'), place)),
       wDesc(w) ? el('p',{class:'wsd-desc'}, wDesc(w)) : null,
       el('div',{class:'wsd-inc'}, el('b',null, hi?'शामिल':'Included'), el('ul',null, inc.map(x => el('li',null,x)))),
@@ -1292,10 +1295,10 @@ function visitPanel(st){
 /* ======================================================== The Makery (walk-in making) */
 const MAKERY_DEFAULT = [   // shown if the Sheet's Makery tab can't load; same as the tab's rows. price = ₹ per person per project, materials included
   {name:'Paint a mini canvas', description:'A mountain sunset in acrylics, guided step by step.', includes:'6×6 inch canvas, acrylic colours, brushes, palette, apron', price:449, mins:60, ages:'5+'},
-  {name:'Aipan coaster pair', description:'Kumaoni Aipan patterns in geru red and white on two coasters.', includes:'2 wooden coasters, geru and white paint, fine brushes, sealant', price:499, mins:75, ages:'8+'},
-  {name:'Decorate a pillar candle', description:'Pressed flowers, napkin art and gold details.', includes:'2×4 inch pillar candle, printed napkins, dried flowers, glue, gold pen', price:449, mins:45, ages:'8+'},
-  {name:'Pour a scented soy candle', description:'Pick a scent and pour your own candle in about 45 minutes. It sets in 2 to 3 hours, so collect it before we close or the next day. Light it after a week.', includes:'Soy wax, fragrance oil, glass jar with lid, cotton wick, label', price:599, mins:45, ages:'12+'},
-  {name:'Texture art mini canvas', description:'Raised palette-knife flowers you can feel.', includes:'6×6 inch canvas, texture paste, palette knives, acrylic colours, apron', price:649, mins:90, ages:'12+'},
+  {name:'Aipan coaster pair', description:'Kumaoni Aipan patterns in geru red and white on two coasters.', includes:'2 wooden coasters, geru and white paint, fine brushes, sealant', price:499, mins:75, ages:'5+'},
+  {name:'Decorate a pillar candle', description:'Pressed flowers, napkin art and gold details.', includes:'2×4 inch pillar candle, printed napkins, dried flowers, glue, gold pen', price:449, mins:45, ages:'5+, with a parent'},
+  {name:'Pour a scented soy candle', description:'Pick a scent and pour your own candle in about 45 minutes. It sets in 2 to 3 hours, so collect it before we close or the next day. Light it after a week.', includes:'Soy wax, fragrance oil, glass jar with lid, cotton wick, label', price:599, mins:45, ages:'5+, with a parent'},
+  {name:'Texture art mini canvas', description:'Raised palette-knife flowers you can feel.', includes:'6×6 inch canvas, texture paste, palette knives, acrylic colours, apron', price:649, mins:90, ages:'5+'},
   {name:"Kids' wooden ornament", description:'A wooden star, heart or animal to hang at home.', includes:'Wooden shape, kid-safe colours, brushes, ribbon', price:349, mins:45, ages:'5+'},
 ];
 const MK_ICONS = [['texture','🖌️'],['aipan','🪔'],['coaster','🪔'],['candle','🕯️'],['canvas','🎨'],['ornament','⭐'],['tote','👜'],['print','👜'],['clay','🏺'],['pot','🏺']];
@@ -1311,6 +1314,7 @@ const MK_MOMENTS = [
 ];
 const MK_RULES = [
   'Children 6 and older can be dropped off. Younger children are welcome with an adult who stays.',
+  'Candle projects: children need a parent or guardian with them.',
   'Elders are welcome on their own or with family. Tell us about any mobility or hearing needs so we can seat and help them comfortably.',
   'Drop-off is for up to 2 hours per visit.',
   'At check-in we take the mobile number of the family member dropping off. Children are handed back only to that person.',
@@ -1319,6 +1323,7 @@ const MK_RULES = [
 ];
 const MK_RULES_HI = [
   '6 साल और उससे बड़े बच्चों को छोड़ सकते हैं। छोटे बच्चे किसी बड़े के साथ आएँ जो साथ रुके।',
+  'मोमबत्ती वाले प्रोजेक्ट: बच्चों के साथ माता-पिता या अभिभावक ज़रूरी हैं।',
   'बुज़ुर्गों का अकेले या परिवार के साथ स्वागत है। चलने-फिरने या सुनने से जुड़ी कोई ज़रूरत हो तो बताइए, ताकि हम आराम से बैठा सकें और मदद कर सकें।',
   'ड्रॉप-ऑफ़ एक बार में 2 घंटे तक।',
   'चेक-इन पर छोड़ने वाले परिवार के सदस्य का मोबाइल नंबर लेते हैं। बच्चे सिर्फ़ उसी व्यक्ति को सौंपे जाते हैं।',
@@ -1388,7 +1393,7 @@ function makerySection(){
     el('h3',null,p.name),
     p.description ? el('p',null,p.description) : null,
     p.includes ? el('div',{class:'mk-inc'}, el('b',null, hi?'शामिल: ':'Includes: '), p.includes) : null,
-    el('div',{class:'mk-meta'}, [p.mins ? (hi?`आमतौर पर ${mkTime(p.mins,hi)}`:`Usually ${mkTime(p.mins,hi)}`) : '', p.ages ? (hi?`उम्र ${p.ages}`:`Ages ${p.ages}`) : ''].filter(Boolean).join(' · ')),
+    el('div',{class:'mk-meta'}, [p.mins ? (hi?`आमतौर पर ${mkTime(p.mins,hi)}`:`Usually ${mkTime(p.mins,hi)}`) : '', p.ages ? (hi?`उम्र ${hiLevel(p.ages)}`:`Ages ${p.ages}`) : ''].filter(Boolean).join(' · ')),
     el('div',{class:'mk-foot'},
       el('span',{class:'mk-price'}, mkPrice(p) ? [el('b',null,inr(mkPrice(p))), el('small',null, hi?' प्रति व्यक्ति':' per person')] : ''),
       p.soldOut ? el('span',{class:'mk-out'}, hi?'अभी उपलब्ध नहीं':'Sold out today')
@@ -2239,7 +2244,7 @@ function faqItems(st){
     ['क्या पहले से कला आनी चाहिए?','बिल्कुल नहीं। हर कार्यशाला शुरुआत से होती है और कलाकार हर कदम पर साथ रहती हैं।'],
     ['कीमत में क्या शामिल है?','सारी सामग्री: रंग, कैनवास, मोम, ब्रश, एप्रन। आप अपनी बनाई चीज़ घर ले जाते हैं।'],
     ['क्या पहनकर आएँ?','आरामदायक कपड़े जिन पर थोड़ा रंग लग जाए तो चिंता न हो। एप्रन हम देते हैं।'],
-    ['बच्चे किस उम्र से आ सकते हैं?','बच्चों की कार्यशालाएँ, कैंप और आर्ट क्लब 5 साल और उससे ऊपर के लिए हैं। बाकी कार्यशालाओं की न्यूनतम उम्र हर कार्ड पर लिखी है; छोटे बच्चे किसी बड़े के साथ आ सकते हैं। कोई ऊपरी उम्र सीमा नहीं है।'],
+    ['बच्चे किस उम्र से आ सकते हैं?','हर कार्यशाला 5 साल और उससे ऊपर के लिए है, कोई ऊपरी उम्र सीमा नहीं। मोमबत्ती बनाने में बच्चों के साथ माता-पिता ज़रूरी हैं।'],
     ['भुगतान कैसे करें?','बुकिंग के बाद UPI QR कोड दिखता है। भुगतान करते ही आपकी सीट पक्की हो जाती है।'],
     ['क्या बुकिंग रद्द या बदल सकते हैं?', cancel],
     ['स्टूडियो कहाँ है? पार्किंग है?', `${addr} ${parking}`.trim()],
@@ -2250,7 +2255,7 @@ function faqItems(st){
     ['Do I need any art experience?','Not at all. Every workshop starts from the basics, and the artist guides you step by step.'],
     ['What’s included in the price?','All materials: paints, canvas, wax, brushes and aprons. You take home what you make.'],
     ['What should I wear?','Comfortable clothes you don’t mind getting a little paint or wax on. We provide aprons.'],
-    ['How old do kids need to be?','Kids’ workshops, camps and the Art Club are for ages 5 and up. Every other workshop shows its minimum age on the card; younger children can join with an adult. There is no upper age limit.'],
+    ['How old do kids need to be?','Every workshop is for ages 5 and up, with no upper age limit. For candle making, children need a parent with them.'],
     ['How do I pay?','After you book, you’ll see a UPI QR code with the exact amount. Your seat is confirmed once the payment comes through.'],
     ['Can I cancel or change my date?', cancel],
     ['Where is the studio? Is there parking?', `${addr} ${parking}`.trim()],
