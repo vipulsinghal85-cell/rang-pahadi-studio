@@ -85,7 +85,14 @@ const CAT_HI = {'Traditional Indian art':'पारंपरिक भारत�
 const catName = c => S.lang === 'hi' ? (CAT_HI[c] || c) : c;
 const wTitle = w => (S.lang === 'hi' && w.titleHi) ? w.titleHi : w.title;
 const wDesc = w => (S.lang === 'hi' && w.descriptionHi) ? w.descriptionHi : w.description;
-const wUnit = w => (S.lang === 'hi' && (!w.unit || w.unit === 'per person')) ? 'प्रति व्यक्ति' : (w.unit || 'per person');
+/* A Christmas-style offer: put "was ₹1,800" in the Sheet's Price label (e.g. "per person · was ₹1,800") and the card
+ * shows the old price struck through before the new one. */
+const wWas = w => { const m = String(w.unit||'').match(/\bwas\s*₹?\s*([\d,]+)/i); const n = m ? Number(m[1].replace(/,/g,'')) : 0; return n > (w.price||0) ? n : 0; };
+const wUnit = w => { const u = String(w.unit||'').replace(/\s*[·,|-]?\s*\bwas\s*₹?\s*[\d,]+/i,'').trim();
+  return (S.lang === 'hi' && (!u || u === 'per person')) ? 'प्रति व्यक्ति' : (u || 'per person'); };
+const wPrice = w => { const was = wWas(w);
+  return [was ? el('s',{class:'was','aria-label':(S.lang==='hi'?'पहले ':'was ')+inr(was)}, inr(was)) : null, was ? ' ' : null, inr(w.price), ' ', el('small',null, wUnit(w)),
+    was ? el('span',{class:'offer'}, S.lang==='hi' ? `${Math.round((1-w.price/was)*100)}% कम` : `${Math.round((1-w.price/was)*100)}% off`) : null].filter(Boolean); };
 
 /* ------------------------------------------------------------ sample data */
 function sampleData(){
@@ -697,7 +704,7 @@ function nextTicket(w){
       el('div',{class:'meta',style:'margin-top:10px'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}`)),
     el('div',{class:'ticket-perf'}),
     el('div',{class:'ticket-bottom'}, seatMeter(w),
-      el('div',{class:'ticket-row'}, el('div',{class:'price'}, inr(w.price), ' ', el('small',null, wUnit(w))), bookOrWait(w))));
+      el('div',{class:'ticket-row'}, el('div',{class:'price'}, ...wPrice(w)), bookOrWait(w))));
 }
 
 function workshopCard(w){
@@ -713,7 +720,7 @@ function workshopCard(w){
       el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}${w.level?' · '+w.level:''}`),
       wDesc(w) ? el('p',{class:'desc'}, wDesc(w)) : null,
       w.status==='cancelled' ? el('span',{class:'pill bad'},t('cancelled')) : seatMeter(w),
-      el('div',{class:'cardfoot'}, el('div',{class:'price'}, inr(w.price), ' ', el('small',null, wUnit(w))), bookOrWait(w))));
+      el('div',{class:'cardfoot'}, el('div',{class:'price'}, ...wPrice(w)), bookOrWait(w))));
 }
 
 /* Workshop detail: the card, enlarged, with everything a visitor needs before booking. */
@@ -745,7 +752,7 @@ function openWorkshop(w){
       w.status==='cancelled' ? el('span',{class:'pill bad'},t('cancelled')) : seatMeter(w),
       w.status!=='cancelled' ? el('a',{class:'wsd-cal',href:calLink(w),target:'_blank',rel:'noopener'},'📅 '+t('add_cal')) : null,
       el('div',{class:'wsd-foot'},
-        el('div',{class:'price'}, inr(w.price), ' ', el('small',null, wUnit(w))),
+        el('div',{class:'price'}, ...wPrice(w)),
         el('div',{class:'wsd-btns'},
           el('button',{type:'button',class:'btn btn-ghost wsd-close',onclick:closeModal}, t('close')),
           ask ? el('a',{class:'btn btn-ghost',href:ask,target:'_blank',rel:'noopener'}, hi?'सवाल पूछें':'Ask a question') : null,
@@ -776,6 +783,8 @@ html.modal-open{overflow:hidden}
 /* price and Book button stay pinned to the bottom of the screen while the details scroll */
 .wsd-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:-24px;z-index:2;   /* -24px = the overlay's bottom padding, so the bar sits flush with the screen edge */background:var(--surface);margin:0 -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);box-shadow:0 -8px 18px rgba(40,20,10,.06)}
 .wsd-foot .price{font-size:24px;font-weight:800}
+.price .was{font-size:.62em;font-weight:600;color:var(--muted,#7a6f66);text-decoration-thickness:2px;text-decoration-color:#c0392b}
+.price .offer{display:inline-block;margin-left:6px;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
 .wsd-btns{display:flex;gap:8px;flex-wrap:wrap}
 .wsd-cal{font-size:14px;color:var(--muted);align-self:flex-start;margin-top:-4px}
 @media (max-width:480px){.wsd-facts{grid-template-columns:1fr}.wsd-btns{width:100%}.wsd-btns .btn{flex:1;justify-content:center;padding-inline:10px;white-space:nowrap}.wsd-btns .wsd-close{flex:0 0 auto}}
