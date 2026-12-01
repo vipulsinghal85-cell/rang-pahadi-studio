@@ -2330,7 +2330,7 @@ const FESTIVALS = [
    en:{eyebrow:'Diwali special', title:'Diwali Diya & Candle Workshop', sub:'Paint your own diyas and pour scented candles to light up your home this Diwali.', cta:'Book your Diwali workshop'},
    hi:{eyebrow:'दिवाली विशेष', title:'दिवाली दीया और मोमबत्ती कार्यशाला', sub:'इस दिवाली अपने हाथों से दीये रंगिए और खुशबूदार मोमबत्तियाँ बनाइए।', cta:'दिवाली कार्यशाला बुक करें'},
    match:/diya|diwali|candle/i, cat:'Candle making'},
-  {key:'christmas', date:'2026-12-25', before:24, after:1, deco:'star', bg:'#173528', accent:'#e8c46a',
+  {key:'christmas', date:'2026-12-25', before:24, after:1, deco:'ornaments', bg:'#173528', accent:'#e8c46a',
    en:{eyebrow:'Christmas special', title:'Christmas Ornament Painting', sub:'Paint wooden ornaments and decorate a clear bauble to take home. Sun 20 & Fri 25 Dec, ₹700 with all materials.', cta:'See Christmas workshops'},
    hi:{eyebrow:'क्रिसमस विशेष', title:'क्रिसमस ऑर्नामेंट पेंटिंग', sub:'लकड़ी के ऑर्नामेंट रंगिए और एक पारदर्शी बॉबल सजाइए, घर ले जाने के लिए। रवि 20 और शुक्र 25 दिसंबर, ₹700, सारी सामग्री सहित।', cta:'क्रिसमस कार्यशालाएँ देखें'},
    match:/christmas|xmas|ornament/i, cat:'Handicrafts'},
@@ -2357,6 +2357,26 @@ function festivalDeco(kind){
       <circle cx="16" cy="54" r="2.5" fill="#f2b544"/><circle cx="30" cy="58" r="2.5" fill="#f2b544"/><circle cx="44" cy="54" r="2.5" fill="#f2b544"/></g>`).join('');
   if (kind==='gulal') { const c=['#ff4f8b','#ffd23f','#3ec7e0','#7cdb5a','#ff8a3d','#b46cff']; let s=''; for (let i=0;i<16;i++){ const x=20+((i*73)%440), y=10+((i*37)%60), r=8+((i*13)%16); s+=`<circle class="puff" style="--d:${(i*.2).toFixed(1)}s" cx="${x}" cy="${y}" r="${r}" fill="${c[i%6]}" opacity=".85"/>`; } return s; }
   if (kind==='rakhi') return `<path d="M0 40 C120 20 340 60 480 38" stroke="#f0a8c0" stroke-width="5" fill="none"/>${[0,1,2,3,4,5,6,7].map(k=>`<ellipse cx="${240+28*Math.cos(k*Math.PI/4)}" cy="${40+28*Math.sin(k*Math.PI/4)}" rx="16" ry="9" transform="rotate(${k*45} ${240+28*Math.cos(k*Math.PI/4)} ${40+28*Math.sin(k*Math.PI/4)})" fill="#ffcf5a"/>`).join('')}<circle cx="240" cy="40" r="17" fill="#e2445c"/><circle cx="240" cy="40" r="7" fill="#fff3c4"/>`;
+  if (kind==='ornaments') {   // Christmas: baubles hanging on strings from the top of the banner, gently swinging
+    const items = [
+      {x:22, len:34, r:13, c:'#d6453d', band:'#f6d77a'}, {x:62, len:70, r:16, c:'#e8c46a', band:'#ffffff', star:true},
+      {x:104, len:22, r:12, c:'#3aa48e', band:'#f6d77a'}, {x:146, len:56, r:18, c:'#f4efe6', band:'#d6453d'},
+      {x:190, len:30, r:13, c:'#5b8bd9', band:'#ffffff'}, {x:232, len:78, r:15, c:'#d6453d', band:'#e8c46a', star:true},
+      {x:274, len:40, r:12, c:'#e8c46a', band:'#3aa48e'}];
+    let s = items.map((o,i) => { const cy = o.len + o.r + 6;
+      if (o.star) return `<g class="swing" style="--d:${(i*.45).toFixed(2)}s;transform-origin:${o.x}px 0px">
+        <line x1="${o.x}" y1="-4" x2="${o.x}" y2="${o.len}" stroke="#e8c46a" stroke-width="1.2" opacity=".8"/>
+        <path transform="translate(${o.x} ${o.len + o.r}) scale(${o.r/10})" d="M0 -11 L3 -3.5 L11 -3.5 L4.6 1.5 L7 9.5 L0 4.8 L-7 9.5 L-4.6 1.5 L-11 -3.5 L-3 -3.5Z" fill="${o.c}" stroke="#fff6d6" stroke-width=".8"/></g>`;
+      return `<g class="swing" style="--d:${(i*.45).toFixed(2)}s;transform-origin:${o.x}px 0px">
+        <line x1="${o.x}" y1="-4" x2="${o.x}" y2="${o.len}" stroke="#e8c46a" stroke-width="1.2" opacity=".8"/>
+        <rect x="${o.x-4}" y="${o.len}" width="8" height="6" rx="1.5" fill="#e8c46a"/>
+        <circle cx="${o.x}" cy="${cy}" r="${o.r}" fill="${o.c}"/>
+        <path d="M${o.x-o.r} ${cy} Q${o.x} ${cy+o.r*.55} ${o.x+o.r} ${cy}" fill="none" stroke="${o.band}" stroke-width="2.4" opacity=".9"/>
+        <circle cx="${o.x-o.r*.45}" cy="${cy-o.r*.2}" r="1.6" fill="${o.band}"/><circle cx="${o.x}" cy="${cy-o.r*.35}" r="1.6" fill="${o.band}"/><circle cx="${o.x+o.r*.45}" cy="${cy-o.r*.2}" r="1.6" fill="${o.band}"/>
+        <ellipse cx="${o.x-o.r*.4}" cy="${cy-o.r*.45}" rx="${o.r*.28}" ry="${o.r*.18}" fill="#fff" opacity=".45" transform="rotate(-30 ${o.x-o.r*.4} ${cy-o.r*.45})"/></g>`; }).join('');
+    for (let i=0;i<9;i++){ const x=10+((i*67)%290), y=22+((i*41)%100); s+=`<path class="twinkle" style="--d:${(i*.3).toFixed(1)}s" transform="translate(${x} ${y}) scale(.5)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6Z" fill="#f6e7b0"/>`; }
+    return s;
+  }
   if (kind==='star') { let s=''; for (let i=0;i<14;i++){ const x=20+((i*71)%450), y=8+((i*29)%64), r=3+(i%3)*2; s+=`<path class="twinkle" style="--d:${(i*.27).toFixed(2)}s" transform="translate(${x} ${y}) scale(${r/6})" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6Z" fill="#fff6d8"/>`; } return s; }
   return '';
 }
@@ -2376,7 +2396,7 @@ function festivalBanner(){
       el('div',{class:'fest-text'},
         el('div',{class:'fest-eyebrow'}, w.eyebrow, when ? el('span',{class:'fest-when'}, when) : null),
         el('h2',null, w.title), el('p',null, w.sub)),
-      el('div',{class:'fest-deco','aria-hidden':'true',html:`<svg viewBox="0 0 480 80" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="fglow"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient></defs>${festivalDeco(f.deco)}</svg>`}),
+      el('div',{class:'fest-deco','aria-hidden':'true',html:`<svg viewBox="${f.deco==='ornaments'?'0 0 300 130':'0 0 480 80'}" preserveAspectRatio="${f.deco==='ornaments'?'xMidYMin meet':'xMidYMid meet'}"><defs><radialGradient id="fglow"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient></defs>${festivalDeco(f.deco)}</svg>`}),
       el('div',{class:'fest-actions'},
         el('button',{type:'button',class:'btn fest-cta',onclick:go}, pick ? w.cta : (f.gift ? (S.lang==='hi'?'वाउचर देखें':'See gift vouchers') : t('ask_wa'))),
         el('button',{type:'button',class:'fest-close','aria-label':'Hide',onclick:()=>{ try { sessionStorage.setItem('rp-fest-hide', f.key); } catch {} render(); }},'×'))));
