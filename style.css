@@ -336,10 +336,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .fest-cta:hover{filter:brightness(1.08)}
 .fest-close{border:0;background:rgba(255,255,255,.14);color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer}
 @media (max-width:760px){.fest-deco{flex-basis:100%;max-width:100%;order:3}.fest-inner{gap:14px}}
+.fest-christmas .fest-deco{align-self:stretch;margin-block:-20px;flex-basis:300px}
+.fest-christmas .fest-deco svg{height:100%;max-height:150px;overflow:visible}
+@media (max-width:760px){.fest-christmas .fest-deco{order:-1;margin:-20px 0 -6px;flex-basis:100%;height:96px}.fest-christmas .fest-deco svg{width:100%;height:96px}}
 @media (prefers-reduced-motion:no-preference){
   .diya .flame{transform-origin:30px 42px;animation:flicker 1.6s ease-in-out infinite;animation-delay:var(--d)}
   .diya .glow{animation:glow 2.4s ease-in-out infinite;animation-delay:var(--d)}
   .twinkle{animation:twinkle 2.2s ease-in-out infinite;animation-delay:var(--d)}
+  .swing{transform-box:view-box;animation:swing 3.6s ease-in-out infinite alternate;animation-delay:var(--d)}
+  @keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
   .puff{animation:puff 3s ease-in-out infinite;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}
   @keyframes flicker{0%,100%{transform:scale(1,1) rotate(-2deg)}30%{transform:scale(.92,1.08) rotate(2deg)}60%{transform:scale(1.05,.95) rotate(-1deg)}}
   @keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
