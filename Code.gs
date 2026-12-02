@@ -14,8 +14,8 @@ const TAB = { W: 'Workshops', B: 'Bookings', S: 'Settings', O: 'Overview', V: 'V
 
 const HEAD = {
   Workshops: ['ID', 'Title', 'Category', 'Date', 'Start time', 'Duration (min)', 'Seats', 'Price (₹)', 'Price label', 'Level', 'Description', 'Status', 'Photo', 'Title (Hindi)', 'Description (Hindi)'],
-  Bookings: ['Booking ID', 'Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Amount (₹)', 'Note', 'Source', 'Paid', 'Status', 'Email', 'Code used', 'Discount (₹)', 'Reminder sent'],
-  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref', 'Card sent'],
+  Bookings: ['Booking ID', 'Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Amount (₹)', 'Note', 'Source', 'Paid', 'Status', 'Email', 'Code used', 'Discount (₹)', 'Reminder sent', 'UTR'],
+  Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref', 'Card sent', 'UTR'],
   Coupons: ['Code', 'Type', 'Value', 'Valid until', 'Max uses', 'Used', 'Active', 'Note'],
   Waitlist: ['Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Contacted'],
   Reviews: ['Created', 'Name', 'Workshop', 'Rating', 'Review', 'Show on website'],
@@ -211,13 +211,14 @@ function doPost(e) {
   if (limited_('all', 80, 600)) return json_(busy);                                     // whole site: 80 requests per 10 minutes
   const ph = phone_(d.phone).replace(/\D/g, '').slice(-10);
   if (ph && act !== 'checkCode' && limited_(act + '-' + ph, act === 'book' || act === 'giftCard' ? 6 : 3, 3600)) return json_(busy);   // per phone number, per hour
-  if (act !== 'checkCode' && act !== 'feedback' && act !== 'giftCard') clearPublicCache_(); // seat counts, reviews etc. may change
+  if (act !== 'checkCode' && act !== 'feedback' && act !== 'giftCard' && act !== 'paidClaim') clearPublicCache_(); // seat counts, reviews etc. may change
   try {
     if (act === 'book') return json_(book_(d));
     if (act === 'checkCode') return json_(checkCode_(d));
     if (act === 'waitlist') return json_(waitlist_(d));
     if (act === 'voucher') return json_(voucher_(d));
     if (act === 'giftCard') return json_(giftCard_(d));
+    if (act === 'paidClaim') return json_(paidClaim_(d));
     if (act === 'review') return json_(review_(d));
     if (act === 'enquiry') return json_(enquiry_(d));
     if (act === 'commission') return json_(commission_(d));
@@ -354,6 +355,25 @@ function voucher_(d) {
   notifyOwner_(s, `New ${kind} order ${ref}`, `${name} (${phone}) ordered a ${kind} worth ₹${value} for ₹${price}. Order ${ref}, code ${code}.\n` +
     `When the UPI payment arrives, tick Paid in the Vouchers sheet. Within 5 minutes the card is emailed to the buyer, and you get a one-tap WhatsApp message to send it too.`);
   return { ok: true, ref, price, value, kind };
+}
+
+/* "I've paid": the buyer types the 12-digit UPI transaction ID (UTR) from their UPI app. It is saved next to the
+ * booking or voucher and emailed to you, so you can match it in your bank app and tick Paid. Nothing is marked
+ * paid automatically. */
+function paidClaim_(d) {
+  if (limited_('paidclaim', 60, 3600)) return { ok: false, error: 'busy', message: 'Too many tries just now. Please send a screenshot on WhatsApp instead.' };
+  const kind = d.kind === 'voucher' ? 'voucher' : 'booking', id = clean_(d.id, 30).toUpperCase().replace(/\s/g, '');
+  const utr = String(d.utr || '').replace(/\D/g, '');
+  if (!/^\d{12}$/.test(utr)) return { ok: false, error: 'utr', message: 'The UPI transaction ID (UTR) is 12 digits. You’ll find it in your UPI app under this payment.' };
+  const ss = SpreadsheetApp.getActive(), sh = kind === 'voucher' ? ensure_(ss, TAB.V, HEAD.Vouchers) : ensure_(ss, TAB.B, HEAD.Bookings);
+  const key = kind === 'voucher' ? 'Order ref' : 'Booking ID';
+  const rows = readTable_(sh), i = rows.findIndex(x => String(x[key]).trim().toUpperCase() === id);
+  if (i < 0) return { ok: false, error: 'notfound', message: 'We couldn’t find that booking. Please send a screenshot on WhatsApp instead.' };
+  const row = rows[i], cell = sh.getRange(i + 2, colOf_(sh, 'UTR')), prev = String(cell.getValue() || '');
+  if (prev.indexOf(utr) < 0) cell.setValue(prev ? prev + ', ' + utr : "'" + utr);
+  const who = kind === 'voucher' ? row['Buyer'] : row['Name'], amt = kind === 'voucher' ? row['Price (₹)'] : row['Amount (₹)'];
+  notifyOwner_(readSettings_(), `Payment reported: ${id} · ₹${amt}`, `${who} says they paid ₹${amt} for ${kind === 'voucher' ? 'gift voucher order' : 'booking'} ${id}.\nUPI transaction ID (UTR): ${utr}\n\nCheck your bank or UPI app for this UTR, then tick Paid in the ${kind === 'voucher' ? 'Vouchers' : 'Bookings'} sheet.`);
+  return { ok: true };
 }
 
 /* "Get my gift card": order number + the buyer's mobile. The card (with its code) is given only once Paid is ticked. */
