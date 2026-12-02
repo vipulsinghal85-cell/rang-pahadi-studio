@@ -395,7 +395,7 @@ function render(){
   const st = S.settings;
   document.documentElement.lang = S.lang;
   document.title = `${studioName()} · Art workshops in Dehradun`;
-  document.getElementById('brandmini').textContent = studioName();
+  { const bm = document.getElementById('brandmini'); if (bm && (!bm.querySelector('span') || bm.getAttribute('aria-label') !== studioName())) { bm.replaceChildren(...colourName(studioName())); bm.setAttribute('aria-label', studioName()); } }
   let navPaint = document.querySelector('[data-i18n="nav_paint"]');
   if (!navPaint) { const g = document.querySelector('[data-i18n="nav_gift"]'); if (g) { navPaint = el('a',{href:'#commission','data-i18n':'nav_paint'}); g.before(navPaint); } }
   if (navPaint) navPaint.hidden = !commissionsOpen();

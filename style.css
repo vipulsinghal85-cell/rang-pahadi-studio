@@ -401,6 +401,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 :root{--hc0:#ff9a76;--hc1:#8fbaff;--hc2:#f5bf5c;--hc3:#cfa8f5;--hc4:#6fdcc3;--hc5:#ff8fc9}
 .hero h1,.seo-hero .h1-like{text-shadow:0 2px 0 rgba(0,0,0,.12)}
 .hc0{color:var(--hc0)}.hc1{color:var(--hc1)}.hc2{color:var(--hc2)}.hc3{color:var(--hc3)}.hc4{color:var(--hc4)}.hc5{color:var(--hc5)}
+/* top-bar name: the same six workshop colours, in deeper shades that read on the light bar (bright ones in dark mode) */
+.brandmini{--hc0:#b8442a;--hc1:#2f62b8;--hc2:#b07a10;--hc3:#7357a4;--hc4:#1d7f73;--hc5:#c23a72;font-weight:800}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brandmini{--hc0:#ff9a76;--hc1:#8fbaff;--hc2:#f5bf5c;--hc3:#cfa8f5;--hc4:#6fdcc3;--hc5:#ff8fc9}}
+:root[data-theme="dark"] .brandmini{--hc0:#ff9a76;--hc1:#8fbaff;--hc2:#f5bf5c;--hc3:#cfa8f5;--hc4:#6fdcc3;--hc5:#ff8fc9}
 .hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+1){color:var(--hc0)}
 .hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+2){color:var(--hc1)}
 .hero h1 .split-parent>span:nth-of-type(1) .split-char:nth-child(6n+3){color:var(--hc2)}
