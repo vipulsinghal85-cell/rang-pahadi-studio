@@ -809,6 +809,13 @@ html.modal-open{overflow:hidden}
 .gc-get{margin:14px 0 0;font-size:15px}
 .gift-grid:has(> :only-child){grid-template-columns:minmax(0,560px)}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--geru);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pay-apps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.pay-app{background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:700}
+.pay-app:hover{border-color:var(--deodar);color:var(--deodar)}
+.pay-claim{margin:14px 0 6px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:6px}
+.pay-claim-row{display:flex;gap:8px;flex-wrap:wrap}
+.pay-claim-row input{flex:1 1 180px;min-width:0}
+.pay-claimed{font-weight:700;color:var(--deodar);margin:12px 0 4px}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -2021,18 +2028,42 @@ function openBooking(w){
     el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)} · ${t('seats_left',left,w.seats)}`), form));
 }
 
-function payBlock(amount, note, waText){
-  const link = upiLink(amount, note);
+/* How to pay: a QR to scan (computers), buttons that open GPay / PhonePe / Paytm with the amount filled in (phones),
+ * and an "I've paid" box for the 12-digit UPI transaction ID, which is saved in the Sheet and emailed to the studio.
+ * The studio still ticks Paid after checking the bank app; nothing is confirmed automatically. */
+function payBlock(amount, note, waText, claim){
+  const link = upiLink(amount, note), hi = S.lang==='hi';
   const wa = waLink(waText);
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const q = link ? link.slice(link.indexOf('?')) : '';
+  const apps = link && isPhone() ? [
+    ['GPay', (ios ? 'gpay://upi/pay' : 'tez://upi/pay') + q], ['PhonePe', 'phonepe://pay' + q], ['Paytm', 'paytmmp://pay' + q],
+    ...(ios ? [] : [[hi ? 'कोई और UPI ऐप' : 'Other UPI app', link]])] : [];
+  let claimBox = null;
+  if (claim && API) {
+    const utr = el('input',{inputmode:'numeric',maxlength:16,autocomplete:'off',placeholder:hi?'12 अंकों का UTR':'12-digit UTR, e.g. 412345678901'});
+    const msg = el('div',{class:'meta',role:'status'});
+    const btn = el('button',{type:'button',class:'btn btn-ghost btn-sm',onclick:async()=>{
+      const v = utr.value.replace(/\D/g,''); msg.className = 'meta';
+      if (v.length !== 12) { msg.className = 'err'; msg.textContent = hi?'UTR 12 अंकों का होता है। यह आपके UPI ऐप में इस भुगतान के अंदर मिलेगा।':'The UTR is 12 digits. You’ll find it in your UPI app, inside this payment.'; utr.focus(); return; }
+      btn.disabled = true;
+      try { const out = await api('paidClaim', {kind:claim.kind, id:claim.id, utr:v});
+        if (out.ok) { claimBox.replaceChildren(el('div',{class:'pay-claimed'}, '✓ ', hi?'धन्यवाद! हम अपने बैंक ऐप में देखकर जल्द पुष्टि करेंगे।':'Thank you! We’ll check our bank app and confirm shortly.')); return; }
+        msg.className = 'err'; msg.textContent = out.message || t('err_generic'); }
+      catch { msg.className = 'err'; msg.textContent = t('err_generic'); } btn.disabled = false; }}, hi?'मैंने भुगतान कर दिया':'I’ve paid');
+    claimBox = el('div',{class:'pay-claim'},
+      el('div',{class:'meta',style:'font-weight:700;color:var(--ink)'}, hi?'भुगतान के बाद: UPI ट्रांज़ैक्शन ID (UTR) डालें':'After paying: enter the UPI transaction ID (UTR)'),
+      el('div',{class:'pay-claim-row'}, utr, btn), msg);
+  }
   return el('div',{class:'pay'},
     link ? el('div',{class:'pay-qr'}, qrSvg(link, 168)) : null,
     el('div',{class:'pay-text'},
       el('div',{class:'meta'}, t('to_pay')), el('div',{class:'pay-amt'}, inr(amount)),
-      link ? el('div',{class:'meta',style:'margin:4px 0 10px'}, t('scan_pay')) : null,
-      el('div',{class:'actions',style:'justify-content:flex-start'},
-        link && isPhone() ? el('a',{class:'btn btn-primary btn-sm',href:link},t('open_upi')) : null,
-        S.settings.upi ? copyChip(S.settings.upi) : null),
-      wa ? el('a',{class:'wa-link',href:wa,target:'_blank',rel:'noopener'}, t('send_ss')+' →') : null));
+      link ? el('div',{class:'meta',style:'margin:4px 0 10px'}, apps.length ? (hi?'अपना UPI ऐप चुनें, राशि पहले से भरी होगी':'Tap your UPI app; the amount is filled in') : t('scan_pay')) : null,
+      apps.length ? el('div',{class:'pay-apps'}, apps.map(([n,h]) => el('a',{class:'btn btn-sm pay-app',href:h}, n))) : null,
+      el('div',{class:'actions',style:'justify-content:flex-start'}, S.settings.upi ? copyChip(S.settings.upi) : null),
+      claimBox,
+      wa ? el('a',{class:'wa-link',href:wa,target:'_blank',rel:'noopener'}, (claimBox ? (hi?'या WhatsApp पर स्क्रीनशॉट भेजें':'Or send a screenshot on WhatsApp') : t('send_ss'))+' →') : null));
 }
 function showBooked(w, seats, out, email){
   const amount = Number(out.amount)||0;
@@ -2042,7 +2073,7 @@ function showBooked(w, seats, out, email){
     el('p',{class:'desc'}, `${wTitle(w)} · ${fmtDay(w.date)} · ${fmtTime(w.start)} · ${seats} × ${inr(w.price)}`),
     el('p',{class:'incl-note'}, wIncl(w).textContent),
     el('div',{class:'total'}, el('span',null,t('booking_id')), el('span',{class:'confirm-id'}, out.id)),
-    amount > 0 ? payBlock(amount, `${out.id} ${w.title}`.slice(0,60), `Hi! I booked ${seats} seat(s) for "${w.title}" on ${fmtDay(w.date)}. Booking ID ${out.id}. Sharing my UPI payment of ${inr(amount)}.`)
+    amount > 0 ? payBlock(amount, `${out.id} ${w.title}`.slice(0,60), `Hi! I booked ${seats} seat(s) for "${w.title}" on ${fmtDay(w.date)}. Booking ID ${out.id}. Sharing my UPI payment of ${inr(amount)}.`, {kind:'booking', id:out.id})
                : el('div',{class:'info',style:'margin-top:12px'}, t('nothing_to_pay')),
     email ? el('p',{class:'meta',style:'margin:12px 0 0'}, '✉ '+t('email_sent')) : el('p',{class:'meta',style:'margin:12px 0 0'}, t('screenshot')),
     el('div',{class:'modal-foot'},
@@ -2147,7 +2178,7 @@ function showVoucher(r, p){
     el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'}, hi?'ऑर्डर मिल गया':'Order received'),
     el('h2',{style:'margin-top:6px'}, hi?'अब UPI से भुगतान करें':'Now pay by UPI'),
     ref ? el('div',{class:'gc-ref'}, el('span',{class:'meta'}, hi?'ऑर्डर नंबर':'Order number'), copyChip(ref)) : null,
-    payBlock(r.price, `${ref || r.code} ${r.kind}`, `Hi! I ordered a ${r.kind} (${inr(r.value)})${ref?', order '+ref:''}. Sharing my UPI payment of ${inr(r.price)}.`),
+    payBlock(r.price, `${ref || r.code} ${r.kind}`, `Hi! I ordered a ${r.kind} (${inr(r.value)})${ref?', order '+ref:''}. Sharing my UPI payment of ${inr(r.price)}.`, ref ? {kind:'voucher', id:ref} : null),
     el('p',{class:'desc gc-next'}, hi
       ? `भुगतान की पुष्टि होते ही हम आपका गिफ़्ट कार्ड (कोड के साथ) ${p.email?'ईमेल और ':''}WhatsApp पर भेज देंगे।`
       : `As soon as the studio confirms your payment, we’ll send your gift card, with its code, to ${p.email?'your email and ':''}WhatsApp.`),
