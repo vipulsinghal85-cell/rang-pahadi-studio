@@ -708,14 +708,19 @@ function bookOrWait(w){
   return seatsLeft(w) <= 0 ? el('button',{type:'button',class:'btn btn-ghost',onclick:()=>openWaitlist(w)},t('waitlist'))
                            : el('button',{type:'button',class:'btn btn-primary',onclick:()=>openBooking(w)},t('book'));
 }
-function dateBox(w){ const d = parseD(w.date); return el('div',{class:'datebox'}, el('b',null,d.getDate()), el('span',null,fmtMonth(w.date))); }
+function dateBox(w){ const d = parseD(w.date);   // month on top, big day, weekday below (e.g. DEC · 20 · SUN)
+  return el('div',{class:'datebox'}, el('span',{class:'db-m'},fmtMonth(w.date)), el('b',null,d.getDate()), el('span',{class:'db-w'},d.toLocaleDateString(loc(),{weekday:'short'}))); }
+/* Workshop titles: the key word (Christmas, Aipan, a festival…) is coloured, the rest stays plain. */
+const TITLE_KEY = /(Christmas|क्रिसमस|Aipan|ऐपण|Diwali|दिवाली|Holi|होली|Rakhi|राखी|Winter)/;
+const wTitleNode = w => { const s = wTitle(w), m = s.match(TITLE_KEY); if (!m) return s;
+  return [s.slice(0, m.index), el('span',{class:'tkey'+(/Christmas|क्रिसमस/.test(m[1])?' tkey-xmas':'')}, m[1]), s.slice(m.index + m[1].length)].filter(Boolean); };
 
 function nextTicket(w){
   if (!w) return el('aside',{class:'ticket'}, el('div',{class:'ticket-top'}, el('div',{class:'eyebrow'},t('next_ws')), el('h3',{style:'margin-top:10px'}, S.loaded ? 'New dates coming soon' : t('loading'))));
   return el('aside',{class:'ticket','aria-label':t('next_ws')},
     el('div',{class:'ticket-top'},
       el('div',{class:'eyebrow'},t('next_ws')),
-      el('div',{class:'ticket-head'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h3',null,wTitle(w)))),
+      el('div',{class:'ticket-head'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h3',null,...[wTitleNode(w)].flat()))),
       el('div',{class:'meta',style:'margin-top:10px'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}`)),
     el('div',{class:'ticket-perf'}),
     el('div',{class:'ticket-bottom'}, seatMeter(w),
@@ -731,7 +736,7 @@ function workshopCard(w){
   return el('article',{class:'card ws-card'+(w.photo?' has-photo':''),style:`--band:${th.band}`,onclick:e=>{ if (!e.target.closest('button:not(.ws-open),a')) openWorkshop(w); }},
     top,
     el('div',{class:'card-body'},
-      el('div',{class:'when'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h3',null, el('button',{type:'button',class:'ws-open','aria-haspopup':'dialog'}, wTitle(w))))),
+      el('div',{class:'when'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h3',null, el('button',{type:'button',class:'ws-open','aria-haspopup':'dialog'}, ...[wTitleNode(w)].flat())))),
       el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}${w.level?' · '+wLevel(w):''}`),
       wDesc(w) ? el('p',{class:'desc'}, wDesc(w)) : null,
       w.status==='cancelled' ? el('span',{class:'pill bad'},t('cancelled')) : seatMeter(w),
@@ -756,7 +761,7 @@ function openWorkshop(w){
     top,
     el('button',{type:'button',class:'lb-x wsd-x',onclick:closeModal,'aria-label':t('close')},'×'),
     el('div',{class:'wsd-body'},
-      el('div',{class:'when'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h2',{id:'wsd-title'}, wTitle(w)))),
+      el('div',{class:'when'}, dateBox(w), el('div',{style:'min-width:0'}, el('div',{class:'cat'}, catName(w.category)), el('h2',{id:'wsd-title'}, ...[wTitleNode(w)].flat()))),
       el('ul',{class:'wsd-facts'},
         el('li',null, el('span',{'aria-hidden':'true'},'📅'), fmtDay(w.date)),
         el('li',null, el('span',{'aria-hidden':'true'},'⏰'), `${fmtTime(w.start)} · ${fmtDur(w.durationMins)}`),
@@ -816,6 +821,8 @@ html.modal-open{overflow:hidden}
 .pay-claim-row{display:flex;gap:8px;flex-wrap:wrap}
 .pay-claim-row input{flex:1 1 180px;min-width:0}
 .pay-claimed{font-weight:700;color:var(--deodar);margin:12px 0 4px}
+.tkey{color:var(--band,var(--geru))}
+.tkey-xmas{color:#c0392b}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
