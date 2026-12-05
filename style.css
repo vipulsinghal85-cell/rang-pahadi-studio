@@ -98,6 +98,10 @@ main{padding-block:26px 60px}
 .datebox{flex:none;width:54px;text-align:center;border-radius:10px;background:var(--geru-soft);color:var(--geru);padding:6px 0;line-height:1.1}
 .datebox b{display:block;font-family:var(--display);font-size:22px}
 .datebox span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.datebox .db-m{display:block}
+.datebox .db-w{display:block;font-size:10px;opacity:.8;margin-top:1px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tkey{color:color-mix(in srgb,var(--band,var(--geru)) 45%,#fff)}:root:not([data-theme="light"]) .tkey-xmas{color:#ff7a6b}}
+:root[data-theme="dark"] .tkey{color:color-mix(in srgb,var(--band,var(--geru)) 45%,#fff)}:root[data-theme="dark"] .tkey-xmas{color:#ff7a6b}
 .meta{color:var(--muted);font-size:13.5px}
 .desc{color:var(--muted);font-size:14px;margin:0}
 .price{font-family:var(--display);font-size:22px;font-weight:700}
