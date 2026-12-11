@@ -7,6 +7,7 @@ const CACHE_KEY = 'rp-studio-cache-v2';
 const CATS = ['Traditional Indian art','Painting & drawing','Mixed media & texture','Candle making','Handicrafts','Kids'];
 
 const S = { settings:{}, workshops:[], gallery:[], artworks:[], reviews:[], makery:null, loaded:false, error:false, demo:!API, cat:'All', updated:null, lang:'en' };
+try { const c = new URLSearchParams(location.search).get('cat'); if (c && CATS.includes(c)) S.cat = c; } catch {}
 try { S.lang = localStorage.getItem('rp-lang') === 'hi' ? 'hi' : 'en'; } catch {}
 
 /* ---------------------------------------------------------------- words */
@@ -482,6 +483,8 @@ function render(){
       el('span',null, `© ${new Date().getFullYear()} ${studioName()} · ${st.city||'Dehradun, Uttarakhand'}`),
       igUrl() ? el('a',{class:'footer-ig',href:igUrl(),target:'_blank',rel:'noopener'}, igIcon(), ' ', igHandle()) : null,
       fbUrl() ? el('a',{class:'footer-ig',href:fbUrl(),target:'_blank',rel:'noopener','aria-label':'Facebook'}, fbIcon(), ' Facebook') : null,
+      el('nav',{class:'footer-seo','aria-label':S.lang==='hi'?'कार्यशालाएँ':'Workshops in Dehradun'},
+        ...[['art-classes-dehradun','Art classes in Dehradun'],['kids-art-classes-dehradun','Kids’ art classes'],['aipan-workshop-dehradun','Aipan workshop'],['candle-making-workshop-dehradun','Candle making'],['paint-and-sip-dehradun','Paint & Sip'],['texture-art-workshop-dehradun','Texture art']].flatMap(([u,n],i)=>[i?' · ':null, el('a',{href:'/'+u+'/'}, n)]).filter(Boolean)),
       el('span',{class:'footer-legal'},
         el('a',{href:'privacy.html'}, S.lang==='hi'?'गोपनीयता नीति':'Privacy policy'), ' · ',
         el('a',{href:'terms.html'}, S.lang==='hi'?'शर्तें और रिफ़ंड':'Terms & refunds'), ' · ',
@@ -823,6 +826,8 @@ html.modal-open{overflow:hidden}
 .pay-claimed{font-weight:700;color:var(--deodar);margin:12px 0 4px}
 .tkey{color:var(--band,var(--geru))}
 .tkey-xmas{color:#c0392b}
+.footer-seo{display:block;width:100%;font-size:13.5px;line-height:1.9;margin:6px 0}
+.footer-seo a{color:inherit}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
