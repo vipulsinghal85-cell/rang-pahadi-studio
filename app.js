@@ -1302,6 +1302,7 @@ function visitPanel(st){
       st.address ? el('li',{class:'row'}, el('span',{class:'meta'},t('studio')), el('span',{style:'text-align:right'},st.address)) : null,
       st.hours ? el('li',{class:'row'}, el('span',{class:'meta'},t('hours')), el('span',null,st.hours)) : null,
       waNumber() ? el('li',{class:'row'}, el('span',{class:'meta'},'WhatsApp'), copyChip(digits(st.whatsapp||CFG.WHATSAPP))) : null,
+      digits(CFG.PHONE2||'').length >= 10 ? el('li',{class:'row'}, el('span',{class:'meta'}, S.lang==='hi'?'दूसरा नंबर':'Other number'), copyChip(digits(CFG.PHONE2))) : null,
       st.email ? el('li',{class:'row'}, el('span',{class:'meta'},t('email')), copyChip(st.email)) : null,
       st.upi ? el('li',{class:'row'}, el('span',{class:'meta'},t('upi')), copyChip(st.upi)) : null,
       st.upi ? (() => { const link = upiLink(0, studioName()), hi = S.lang==='hi';
