@@ -40,7 +40,10 @@ jobs:
             const tok=j.token||(j.tokens&&j.tokens.default)||{};console.log("CLASPRC_JSON keys:",Object.keys(j).join(","),"| token keys:",Object.keys(tok).join(","));
             if(!tok.refresh_token){console.log("No refresh_token in CLASPRC_JSON; sign in again with clasp login.");process.exit(1)}'
           mkdir gas && cd gas
-          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          SID=$(printf '%s' "$SCRIPT_ID" | tr -d ' \r\n\t"')
+          echo "Script ID: ${#SID} characters, starts ${SID:0:4}"
+          case "$SID" in AKfy*) echo "SCRIPT_ID looks like a Deployment ID. Use Project Settings → Script ID instead."; exit 1;; esac
+          printf '{"scriptId":"%s","rootDir":"."}' "$SID" > .clasp.json
           clasp pull                      # keeps appsscript.json (services, time zone, web-app settings) and any other files
           target=$(grep -l "function doPost" *.js | head -1 || true)
           [ -n "$target" ] || target=Code.js
