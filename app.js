@@ -706,8 +706,22 @@ function seatMeter(w){
     el('div',{class:'meter'+(hot||full?' hot':'')}, el('i',{style:`width:${pct}%`})),
     el('div',{class:'seats'+(full?' full':hot?' hot':''),style:'margin-top:5px'}, full ? t('full') : t('seats_left',left,total)));
 }
+/* Bookings open 14 days before a workshop. Launch rule: only the 20 Dec Christmas workshop opens first; everything
+ * after it opens no earlier than 21 Dec. Until then the card shows "I'm interested", which collects details. */
+const BOOKING_WINDOW_DAYS = 14, LAUNCH_FIRST_END = '2026-12-20', LAUNCH_REST_FROM = '2026-12-21';
+function bookingOpens(w){
+  let o = iso(new Date(parseD(w.date).getTime() - BOOKING_WINDOW_DAYS * 864e5));
+  if (w.date > LAUNCH_FIRST_END && o < LAUNCH_REST_FROM) o = LAUNCH_REST_FROM;
+  return o;
+}
+const bookingOpen = w => todayISO() >= bookingOpens(w);
+const bookOrInterest = w => bookingOpen(w) ? openBooking(w) : openInterest(w);
 function bookOrWait(w){
   if (w.status==='cancelled') return null;
+  if (!bookingOpen(w)) { const hi = S.lang==='hi';
+    return el('div',{class:'interest-wrap'},
+      el('button',{type:'button',class:'btn btn-primary btn-interest',onclick:()=>openInterest(w)}, hi?'मुझे रुचि है':'I’m interested'),
+      el('small',{class:'opens-note'}, (hi?'बुकिंग खुलेगी ':'Bookings open ') + fmtDay(bookingOpens(w)))); }
   return seatsLeft(w) <= 0 ? el('button',{type:'button',class:'btn btn-ghost',onclick:()=>openWaitlist(w)},t('waitlist'))
                            : el('button',{type:'button',class:'btn btn-primary',onclick:()=>openBooking(w)},t('book'));
 }
@@ -828,6 +842,9 @@ html.modal-open{overflow:hidden}
 .tkey-xmas{color:#c0392b}
 .footer-seo{display:block;width:100%;font-size:13.5px;line-height:1.9;margin:6px 0}
 .footer-seo a{color:inherit}
+.interest-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+@media (max-width:760px){.interest-wrap{align-items:flex-start}}
+.opens-note{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -1600,7 +1617,7 @@ function buildAipan(){
         el('p',{'data-i18n':'ch_text'},t('ch_text')),
         el('a',{class:'ap-sheet',href:'aipan-colouring-sheet.pdf',download:'Rang-Pahadi-Aipan-colouring-sheet.pdf',onclick:()=>{ track('colouring_sheet_download',{}); ping('sheet'); }}, '🖍️ ', el('span',{'data-i18n':'ch_sheet'},t('ch_sheet')))),
       el('p',{class:'ap-cta'}, el('span',{'data-i18n':'try_cta'},t('try_cta')),' ',
-        el('button',{type:'button',class:'quiz-link',onclick:()=>{ const w = tradWS(); if (w) openBooking(w); else { S.cat='Traditional Indian art'; render(); document.getElementById('calendar').scrollIntoView({behavior:'smooth'}); } }}, el('b',null,el('span',{'data-i18n':'book'},t('book')),' →')))),
+        el('button',{type:'button',class:'quiz-link',onclick:()=>{ const w = tradWS(); if (w) bookOrInterest(w); else { S.cat='Traditional Indian art'; render(); document.getElementById('calendar').scrollIntoView({behavior:'smooth'}); } }}, el('b',null,el('span',{'data-i18n':'book'},t('book')),' →')))),
     el('div',{class:'ap-stage'}, canvas));
   draw();
   return node;
@@ -1915,7 +1932,7 @@ function buildTexture(){
           small('sample', sample), small('tilt', tilt))),
       el('div',{class:'actions',style:'justify-content:flex-start;margin-top:16px'}, saveBtn, shareBtn),
       el('p',{class:'ap-cta'}, el('span',{'data-i18n':'tx_cta'},t('tx_cta')),' ',
-        el('button',{type:'button',class:'quiz-link',onclick:()=>{ const w = textureWS(); if (w) openBooking(w); else { S.cat='Mixed media & texture'; render(); document.getElementById('calendar').scrollIntoView({behavior:'smooth'}); } }}, el('b',null,el('span',{'data-i18n':'book'},t('book')),' →')))),
+        el('button',{type:'button',class:'quiz-link',onclick:()=>{ const w = textureWS(); if (w) bookOrInterest(w); else { S.cat='Mixed media & texture'; render(); document.getElementById('calendar').scrollIntoView({behavior:'smooth'}); } }}, el('b',null,el('span',{'data-i18n':'book'},t('book')),' →')))),
     el('div',{class:'ap-stage'}, frame));
   redrawAll(); showGuide();
   return node;
@@ -2095,6 +2112,35 @@ function showBooked(w, seats, out, email){
 }
 
 /* ---- waitlist */
+/* "I'm interested": for workshops whose bookings haven't opened yet. Saved in the Waitlist tab as Type = Interested;
+ * when bookings open, everyone who left an email gets a message automatically (Code.gs), and the studio can WhatsApp the rest. */
+function openInterest(w){
+  const hi = S.lang==='hi';
+  const name = el('input',{autocomplete:'name'}), phone = el('input',{inputmode:'tel',autocomplete:'tel',placeholder:'10-digit mobile'});
+  const email = el('input',{type:'email',autocomplete:'email',placeholder:'you@example.com'});
+  const seats = el('select',null,[1,2,3,4,5,6].map(n=>el('option',{value:n},n)));
+  const note = el('textarea',{maxlength:300,placeholder:hi?'कोई सवाल? जैसे बच्चे की उम्र, समय, समूह':'Any questions? e.g. child’s age, timing, a group booking'});
+  const hp = honeypot(), err = el('div',{class:'err',role:'alert'});
+  const send = el('button',{type:'submit',class:'btn btn-primary'}, hi?'मुझे बताइए':'Notify me');
+  const opens = fmtDay(bookingOpens(w));
+  openModal(modal(
+    el('div',{class:'cat'}, catName(w.category)), el('h2',null, ...[wTitleNode(w)].flat()),
+    el('div',{class:'meta'}, `${fmtDay(w.date)} · ${fmtTime(w.start)} · ${fmtDur(w.durationMins)}`),
+    el('p',{class:'desc',style:'margin-top:10px'}, hi ? `बुकिंग ${opens} को खुलेगी। अपना विवरण छोड़िए, बुकिंग खुलते ही हम आपको सबसे पहले बताएँगे।` : `Bookings open on ${opens}. Leave your details and we’ll tell you first as soon as they do.`),
+    el('form',{novalidate:true,onsubmit:async e=>{ e.preventDefault(); err.textContent='';
+      if (!validPerson(name, phone, err)) return;
+      const em = email.value.trim(); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = hi?'ईमेल सही नहीं लगता।':'That email doesn’t look right.'; email.focus(); return; }
+      const jt = junkText(note.value); if (jt) { err.textContent = jt==='link' ? (hi?'कृपया लिंक न डालें।':'Please leave out links.') : (hi?'कृपया कुछ असली शब्द लिखिए, या खाली छोड़ दीजिए।':'Please write a few real words, or leave it empty.'); note.focus(); return; }
+      if (!API) { const l = waLink(`Hi! I'm interested in "${w.title}" on ${fmtDay(w.date)}. Name: ${name.value}, phone: ${phone.value}, seats: ${seats.value}.`); if (l) window.open(l,'_blank','noopener'); closeModal(); return; }
+      send.disabled = true;
+      try { const r = await api('waitlist',{workshopId:w.id, kind:'interest', name:name.value.trim(), phone:phone.value.trim(), email:em, seats:Number(seats.value), note:note.value.trim(), website:hp.value});
+        if (r.ok) { closeModal(); toast(hi?`धन्यवाद! बुकिंग खुलते ही (${opens}) हम आपको बताएँगे।`:`Thank you! We’ll let you know when bookings open on ${opens}.`); return; }
+        err.textContent = r.message || t('err_generic');
+      } catch { err.textContent = t('err_generic'); } send.disabled = false; }},
+      el('div',{class:'form'}, field(t('name'),name,true), field(t('mobile'),phone), field(hi?'ईमेल (ज़रूरी नहीं)':'Email (optional)',email), field(t('seats'),seats), field(hi?'सवाल या नोट (ज़रूरी नहीं)':'Question or note (optional)',note,true), el('label',{class:'hp'},hp)),
+      el('p',{class:'privacy-note'}, hi?'हम यह जानकारी सिर्फ़ इस कार्यशाला के बारे में बताने के लिए रखते हैं।':'We use these details only to tell you about this workshop. ', el('a',{href:'privacy.html'}, hi?'गोपनीयता नीति':'Privacy policy')),
+      err, el('div',{class:'modal-foot'}, el('button',{type:'button',class:'btn btn-ghost',onclick:closeModal},t('close')), send))));
+}
 function openWaitlist(w){
   const c = loadContact();
   const name = el('input',{autocomplete:'name',value:c.name||''}), phone = el('input',{inputmode:'tel',value:c.phone||'',placeholder:'10-digit mobile'});
@@ -2430,7 +2476,7 @@ function festivalBanner(){
   const w = (S.lang==='hi' ? f.hi : f.en), days = Math.round((parseD(f.date) - parseD(todayISO()))/864e5);
   const pick = upcoming().find(x => f.match.test(x.title) && seatsLeft(x)>0) || upcoming().find(x => x.category===f.cat && seatsLeft(x)>0);
   const go = () => {
-    if (pick) return openBooking(pick);
+    if (pick) return bookOrInterest(pick);
     if (f.gift) { document.getElementById('gift')?.scrollIntoView({behavior:'smooth'}); return; }
     const l = waLink(`Hi ${studioName()}! I'm interested in your ${f.en.title}. When is the next one?`); if (l) window.open(l,'_blank','noopener');
   };

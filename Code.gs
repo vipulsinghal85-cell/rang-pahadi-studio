@@ -17,7 +17,7 @@ const HEAD = {
   Bookings: ['Booking ID', 'Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Amount (₹)', 'Note', 'Source', 'Paid', 'Status', 'Email', 'Code used', 'Discount (₹)', 'Reminder sent', 'UTR'],
   Vouchers: ['Code', 'Created', 'Type', 'Price (₹)', 'Value (₹)', 'Balance (₹)', 'Buyer', 'Buyer phone', 'Buyer email', 'For', 'Message', 'Paid', 'Status', 'Order ref', 'Card sent', 'UTR'],
   Coupons: ['Code', 'Type', 'Value', 'Valid until', 'Max uses', 'Used', 'Active', 'Note'],
-  Waitlist: ['Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Contacted'],
+  Waitlist: ['Created', 'Workshop ID', 'Workshop', 'Workshop date', 'Name', 'Phone', 'Seats', 'Contacted', 'Type', 'Email', 'Note', 'Notified'],
   Reviews: ['Created', 'Name', 'Workshop', 'Rating', 'Review', 'Show on website'],
   Enquiries: ['Created', 'Name', 'Phone', 'Email', 'Organisation', 'Type', 'People', 'Preferred date', 'Message', 'Handled'],
   Artwork: ['Photo', 'Title', 'Medium', 'Size', 'Price', 'Status', 'Notes'],
@@ -66,7 +66,7 @@ function refreshPublicCache_() {
   return data;
 }
 function clearPublicCache_() { try { CacheService.getScriptCache().remove(PUBLIC_CACHE); } catch (e) {} }
-function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} try { sendPaidVouchers_(); } catch (e) {} }
+function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} try { sendPaidVouchers_(); } catch (e) {} try { notifyBookingsOpen_(); } catch (e) {} }
 
 /* Gift cards go out by themselves: within 5 minutes of you ticking Paid in Vouchers, the buyer is emailed their card
  * (if they gave an email) and you get an email with a one-tap WhatsApp button to send it to them too.
@@ -245,6 +245,8 @@ function book_(d) {
     const data = publicData_(false);
     const w = data.workshops.find(x => x.id === wid);
     if (!w || w.status === 'cancelled') return { ok: false, error: 'not_found', message: 'This workshop is no longer open for booking.' };
+    const opens = bookingOpens_(w.date);
+    if (Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd') < opens) return { ok: false, error: 'not_open', message: 'Bookings for this workshop open on ' + Utilities.formatDate(new Date(opens + 'T12:00:00+05:30'), 'Asia/Kolkata', 'EEE d MMM') + '. Tap “I’m interested” and we’ll tell you first.' };
     const left = w.seats - w.booked;
     if (seats > left) return { ok: false, error: 'full', left: Math.max(0, left), message: left > 0 ? `Only ${left} seat${left > 1 ? 's are' : ' is'} left.` : 'This workshop is fully booked.' };
 
@@ -320,14 +322,54 @@ function evalCode_(code, amount) {
   return { ok: false, error: 'code', message: 'We couldn’t find that code. Check the spelling.' };
 }
 
+/* Bookings open 14 days before a workshop (same rule as bookingOpens in app.js). Launch rule: only the 20 Dec
+ * workshop opened first; anything after it opens no earlier than 21 Dec. */
+function bookingOpens_(date) {
+  const p = String(date).split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) - 14 * 864e5);
+  let o = Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+  if (String(date) > '2026-12-20' && o < '2026-12-21') o = '2026-12-21';
+  return o;
+}
+
+/* Waitlist (fully booked) and "I'm interested" (bookings not open yet) both land in the Waitlist tab; Type tells them apart. */
 function waitlist_(d) {
   const wid = clean_(d.workshopId, 40), name = clean_(d.name, 80), phone = phone_(d.phone), seats = Math.max(1, Math.min(10, Math.floor(Number(d.seats)) || 1));
+  const interest = d.kind === 'interest', email = email_(d.email), note = clean_(d.note, 300);
   if (!name || phone.replace(/\D/g, '').length < 10) return { ok: false, error: 'missing', message: 'Please add your name and a 10-digit mobile number.' };
+  if (junkText_(note)) return { ok: false, error: 'junk', message: 'Please write a few real words in the note, or leave it empty.' };
   const w = publicData_(false).workshops.find(x => x.id === wid);
-  appendByHeader_(sheet_(TAB.L), { 'Created': new Date(), 'Workshop ID': wid, 'Workshop': w ? w.title : wid, 'Workshop date': w ? w.date : '', 'Name': name, 'Phone': "'" + phone, 'Seats': seats, 'Contacted': false });
-  const sh = sheet_(TAB.L); sh.getRange(sh.getLastRow(), colOf_(sh, 'Contacted')).insertCheckboxes();
-  notifyOwner_(readSettings_(), `Waitlist: ${w ? w.title : wid}`, `${name} (${phone}) wants ${seats} seat(s) if one opens up.`);
+  const sh = ensure_(SpreadsheetApp.getActive(), TAB.L, HEAD.Waitlist);
+  appendByHeader_(sh, { 'Created': new Date(), 'Workshop ID': wid, 'Workshop': w ? w.title : wid, 'Workshop date': w ? w.date : '', 'Name': name, 'Phone': "'" + phone, 'Seats': seats, 'Contacted': false,
+    'Type': interest ? 'Interested' : 'Waitlist', 'Email': email, 'Note': note });
+  sh.getRange(sh.getLastRow(), colOf_(sh, 'Contacted')).insertCheckboxes();
+  notifyOwner_(readSettings_(), `${interest ? 'Interested' : 'Waitlist'}: ${w ? w.title : wid}`, interest
+    ? `${name} (${phone}${email ? ', ' + email : ''}) is interested in ${seats} seat(s) for ${w ? w.title + ' on ' + w.date : wid}. Bookings open ${w ? bookingOpens_(w.date) : ''}.${note ? '\nNote: ' + note : ''}`
+    : `${name} (${phone}) wants ${seats} seat(s) if one opens up.`);
   return { ok: true };
+}
+
+/* When a workshop's bookings open, everyone who said "I'm interested" and left an email gets one email with the link,
+ * and you get one email listing them all with one-tap WhatsApp links. Runs from warmCache, so within 5 minutes. */
+function notifyBookingsOpen_() {
+  const sh = sheet_(TAB.L); if (!sh || sh.getLastRow() < 2) return;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+  if (!head.includes('Notified')) ensure_(SpreadsheetApp.getActive(), TAB.L, HEAD.Waitlist);
+  const today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+  const ws = publicData_(false).workshops, rows = readTable_(sh), col = colOf_(sh, 'Notified');
+  const due = rows.map((r, i) => ({ r, i, w: ws.find(x => x.id === String(r['Workshop ID'])) }))
+    .filter(x => x.r['Type'] === 'Interested' && !x.r['Notified'] && x.w && x.w.status !== 'cancelled' && x.w.date >= today && bookingOpens_(x.w.date) <= today);
+  if (!due.length) return;
+  const s = readSettings_(), site = String(s.siteUrl || 'https://rangpahadistudio.in').replace(/\/$/, ''), studio = s.name || 'Rang Pahadi Studio';
+  const lines = [];
+  due.slice(0, 40).forEach(({ r, i, w }) => {
+    const first = String(r['Name'] || '').split(' ')[0] || 'there', email = String(r['Email'] || '').trim(), ph = String(r['Phone'] || '').replace(/\D/g, '').slice(-10);
+    const link = `${site}/?cat=${encodeURIComponent(w.category)}#calendar`;
+    const msg = `Hi ${first}! Bookings are now open for ${w.title} on ${w.date}. Book your seat here: ${link}`;
+    if (email && /@/.test(email)) { try { MailApp.sendEmail({ to: email, subject: `Bookings open: ${w.title}`, body: msg + `\n\n${studio}`, name: studio }); } catch (e) {} }
+    lines.push(`${r['Name']} (${ph}) · ${w.title} · ${email ? 'emailed' : 'no email'}${ph ? '\n  WhatsApp: https://wa.me/91' + ph + '?text=' + encodeURIComponent(msg) : ''}`);
+    sh.getRange(i + 2, col).setValue(new Date());
+  });
+  notifyOwner_(s, `Bookings now open: ${due.length} interested ${due.length === 1 ? 'person' : 'people'} to tell`, lines.join('\n\n'));
 }
 
 function voucher_(d) {
