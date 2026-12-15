@@ -35,6 +35,10 @@ jobs:
           set -euo pipefail
           npm install -g @google/clasp@2.4.2
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          # Check the sign-in file without printing it: valid JSON with a refresh token inside
+          node -e 'const fs=require("fs");let j;try{j=JSON.parse(fs.readFileSync(process.env.HOME+"/.clasprc.json","utf8"))}catch(e){console.log("CLASPRC_JSON is not valid JSON ("+e.message+"). Re-copy it: in Cloud Shell run  cloudshell download ~/.clasprc.json  and paste the file contents.");process.exit(1)}
+            const tok=j.token||(j.tokens&&j.tokens.default)||{};console.log("CLASPRC_JSON keys:",Object.keys(j).join(","),"| token keys:",Object.keys(tok).join(","));
+            if(!tok.refresh_token){console.log("No refresh_token in CLASPRC_JSON; sign in again with clasp login.");process.exit(1)}'
           mkdir gas && cd gas
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
           clasp pull                      # keeps appsscript.json (services, time zone, web-app settings) and any other files
