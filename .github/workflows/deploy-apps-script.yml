@@ -44,6 +44,17 @@ jobs:
           echo "Script ID: ${#SID} characters, starts ${SID:0:4}"
           case "$SID" in AKfy*) echo "SCRIPT_ID looks like a Deployment ID. Use Project Settings → Script ID instead."; exit 1;; esac
           printf '{"scriptId":"%s","rootDir":"."}' "$SID" > .clasp.json
+          # Ask the Apps Script API directly first, so a failure shows Google's real reason (no tokens are printed)
+          SID="$SID" node -e '
+            const j=JSON.parse(require("fs").readFileSync(process.env.HOME+"/.clasprc.json","utf8")),c=j.oauth2ClientSettings||{},t=j.token;
+            (async()=>{const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
+              body:new URLSearchParams({client_id:c.clientId,client_secret:c.clientSecret,refresh_token:t.refresh_token,grant_type:"refresh_token"})});
+              const k=await r.json(); if(!k.access_token){console.log("Token refresh failed:",k.error,k.error_description);process.exit(1)}
+              const me=await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{authorization:"Bearer "+k.access_token}})).json();
+              console.log("Signed in as:",String(me.email||"?").replace(/^(.).*(@.*)$/,"$1***$2"));
+              const p=await fetch("https://script.googleapis.com/v1/projects/"+process.env.SID,{headers:{authorization:"Bearer "+k.access_token}});
+              const b=await p.json(); if(p.ok){console.log("Found project:",b.title);return}
+              console.log("Apps Script API said:",p.status,(b.error||{}).status,(b.error||{}).message);process.exit(1)})()'
           clasp pull                      # keeps appsscript.json (services, time zone, web-app settings) and any other files
           target=$(grep -l "function doPost" *.js | head -1 || true)
           [ -n "$target" ] || target=Code.js
