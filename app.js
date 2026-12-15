@@ -417,6 +417,7 @@ function render(){
 
   const hero = el('div',{style:`--band:${theme.band}`}, el('section',{class:'band'},
     el('div',{class:'mandala','aria-hidden':'true',html:motif(theme.motif)}),
+    shootingStars(),
     el('div',{class:'wrap hero'},
       el('div',null,
         picked ? el('button',{type:'button',class:'hero-back',onclick:()=>{ S.cat='All'; render(); }}, '← '+t('all_ws')) : null,
@@ -845,6 +846,13 @@ html.modal-open{overflow:hidden}
 .interest-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 @media (max-width:760px){.interest-wrap{align-items:flex-start}}
 .opens-note{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.shooting{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.shooting span{position:absolute;width:150px;height:2px;border-radius:2px;opacity:0;transform:rotate(-35deg);transform-origin:left center;
+  background:linear-gradient(90deg,rgba(255,246,214,.9),rgba(255,255,255,0))}
+.shooting span::after{content:"";position:absolute;left:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(255,240,200,.85)}
+@media (prefers-reduced-motion:no-preference){.shooting span{animation:shoot var(--t) linear var(--d) infinite}}
+@keyframes shoot{0%{opacity:0;transform:rotate(-35deg) translateX(0)}1%{opacity:1}7%{opacity:1}10%{opacity:0;transform:rotate(-35deg) translateX(-420px)}100%{opacity:0;transform:rotate(-35deg) translateX(-420px)}}
+.band .wrap.hero{position:relative;z-index:1}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -2495,6 +2503,13 @@ function festivalBanner(){
 /* Hero title: each letter of the studio name in a bright version of a workshop colour (Aipan geru, painting blue,
  * texture ochre, candle purple, handicraft teal, kids magenta), so it shows on every band.
  * enhance.js later splits the title into letters; the same colours follow from CSS (.hero h1 .split-char). */
+/* A few shooting stars that streak across the hero now and then (each one every 9–16 s, staggered).
+ * Pure CSS; hidden for people who ask for reduced motion. */
+function shootingStars(){
+  const stars = [[6, 62, 0.8, 11], [14, 88, 4.6, 13], [3, 40, 8.3, 16], [22, 74, 12.1, 9.5], [10, 52, 15.4, 14]];
+  return el('div',{class:'shooting','aria-hidden':'true'}, stars.map(([top, left, delay, dur]) =>
+    el('span',{style:`top:${top}%;left:${left}%;--d:${delay}s;--t:${dur}s`})));
+}
 function colourName(name){
   const words = String(name).split(' '); let k = 0;
   return words.flatMap((w, i) => {
