@@ -52,6 +52,7 @@ jobs:
               const k=await r.json(); if(!k.access_token){console.log("Token refresh failed:",k.error,k.error_description);process.exit(1)}
               const me=await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{authorization:"Bearer "+k.access_token}})).json();
               console.log("Signed in as:",String(me.email||"?").replace(/^(.).*(@.*)$/,"$1***$2"));
+              console.log("Granted scopes:",String(k.scope||"").split(" ").map(s=>s.replace("https://www.googleapis.com/auth/","")).join(", "));
               const p=await fetch("https://script.googleapis.com/v1/projects/"+process.env.SID,{headers:{authorization:"Bearer "+k.access_token}});
               const b=await p.json(); if(p.ok){console.log("Found project:",b.title);return}
               console.log("Apps Script API said:",p.status,(b.error||{}).status,(b.error||{}).message);process.exit(1)})()'
