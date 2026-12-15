@@ -853,6 +853,8 @@ html.modal-open{overflow:hidden}
 @media (prefers-reduced-motion:no-preference){.shooting span{animation:shoot var(--t) linear var(--d) infinite}}
 @keyframes shoot{0%{opacity:0;transform:rotate(-35deg) translateX(0)}1%{opacity:1}7%{opacity:1}10%{opacity:0;transform:rotate(-35deg) translateX(-420px)}100%{opacity:0;transform:rotate(-35deg) translateX(-420px)}}
 .band .wrap.hero{position:relative;z-index:1}
+.festival .fest-inner{z-index:1}
+.festival .shooting span{width:110px}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -2490,6 +2492,7 @@ function festivalBanner(){
   };
   const when = days > 1 ? (S.lang==='hi' ? `${days} दिन बाकी` : `${days} days to go`) : days === 1 ? (S.lang==='hi' ? 'कल है!' : 'Tomorrow!') : days === 0 ? (S.lang==='hi' ? 'आज है!' : 'Today!') : '';
   return el('section',{class:'festival fest-'+f.key, style:`--fbg:${f.bg};--facc:${f.accent}`, 'aria-label':w.eyebrow},
+    f.key==='christmas' ? shootingStars([[-10, 62, 1.5, 10], [-20, 84, 5.2, 12], [-5, 104, 8.8, 11]]) : null,
     el('div',{class:'wrap fest-inner'},
       el('div',{class:'fest-text'},
         el('div',{class:'fest-eyebrow'}, w.eyebrow, when ? el('span',{class:'fest-when'}, when) : null),
@@ -2505,8 +2508,8 @@ function festivalBanner(){
  * enhance.js later splits the title into letters; the same colours follow from CSS (.hero h1 .split-char). */
 /* A few shooting stars that streak across the hero now and then (each one every 9–16 s, staggered).
  * Pure CSS; hidden for people who ask for reduced motion. */
-function shootingStars(){
-  const stars = [[6, 62, 0.8, 11], [14, 88, 4.6, 13], [3, 40, 8.3, 16], [22, 74, 12.1, 9.5], [10, 52, 15.4, 14]];
+function shootingStars(stars){
+  stars = stars || [[6, 62, 0.8, 11], [14, 88, 4.6, 13], [3, 40, 8.3, 16], [22, 74, 12.1, 9.5], [10, 52, 15.4, 14]];
   return el('div',{class:'shooting','aria-hidden':'true'}, stars.map(([top, left, delay, dur]) =>
     el('span',{style:`top:${top}%;left:${left}%;--d:${delay}s;--t:${dur}s`})));
 }
