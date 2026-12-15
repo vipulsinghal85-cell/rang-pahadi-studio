@@ -1,0 +1,45 @@
+# Deploys Code.gs to the studio's Google Apps Script project whenever it changes on main,
+# keeping the same web-app address. Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   CLASPRC_JSON   the contents of ~/.clasprc.json after `clasp login` (your Google sign-in for clasp)
+#   SCRIPT_ID      Apps Script → Project Settings → Script ID
+#   DEPLOYMENT_ID  Apps Script → Deploy → Manage deployments → the web app's Deployment ID (starts with AKfycb)
+name: Deploy Apps Script
+on:
+  push:
+    branches: [main]
+    paths: [Code.gs]
+  workflow_dispatch:
+concurrency: deploy-apps-script
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ] || [ -z "$DEPLOYMENT_ID" ]; then
+            echo "Secrets not set yet; skipping deploy." >> "$GITHUB_STEP_SUMMARY"; echo "ready=no" >> "$GITHUB_OUTPUT"
+          else echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'yes'
+        with: { node-version: '20' }
+      - name: Push and deploy
+        if: steps.check.outputs.ready == 'yes'
+        run: |
+          set -euo pipefail
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          mkdir gas && cd gas
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp pull                      # keeps appsscript.json (services, time zone, web-app settings) and any other files
+          target=$(grep -l "function doPost" *.js | head -1 || true)
+          [ -n "$target" ] || target=Code.js
+          cp ../Code.gs "$target"
+          clasp push --force
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "Auto: ${GITHUB_SHA::7}"
+          echo "Deployed $target to deployment ${DEPLOYMENT_ID::12}… (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
