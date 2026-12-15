@@ -174,7 +174,7 @@ function waNumber(){ const n = digits(S.settings.whatsapp || CFG.WHATSAPP); if(!
 function waLink(text){ const n = waNumber(); return n ? 'https://wa.me/'+n+'?text='+encodeURIComponent(text) : null; }
 /* A workshop shows as fully booked when its Status in the Sheet is "Full" (status 'full' from Code.gs),
  * or while its ID is in FORCE_FULL (used until the new Code.gs is deployed). */
-const FORCE_FULL = ['w07'];
+const FORCE_FULL = [];   // normally empty: use Status = Full in the Workshops tab
 const isFull = w => w.status === 'full' || FORCE_FULL.includes(w.id);
 const seatsLeft = w => isFull(w) ? 0 : Math.max(0, (Number(w.seats)||0) - (Number(w.booked)||0));
 const upcoming = () => S.workshops.filter(w => w.date >= todayISO()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
