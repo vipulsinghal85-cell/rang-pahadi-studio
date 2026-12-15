@@ -2,7 +2,7 @@
 # keeping the same web-app address. Needs three repository secrets (Settings → Secrets and variables → Actions):
 #   CLASPRC_JSON   the contents of ~/.clasprc.json after `clasp login` (your Google sign-in for clasp)
 #   SCRIPT_ID      Apps Script → Project Settings → Script ID
-#   DEPLOYMENT_ID  Apps Script → Deploy → Manage deployments → the web app's Deployment ID (starts with AKfycb)
+#   DEPLOYMENT_ID  optional: taken from the web-app address in config.js when not set
 name: Deploy Apps Script
 on:
   push:
@@ -22,6 +22,7 @@ jobs:
       - name: Check secrets
         id: check
         run: |
+          if [ -z "$DEPLOYMENT_ID" ]; then DEPLOYMENT_ID=$(grep -oE 'macros/s/[A-Za-z0-9_-]+/exec' config.js | sed -E 's#macros/s/(.*)/exec#\1#'); echo "DEPLOYMENT_ID=$DEPLOYMENT_ID" >> "$GITHUB_ENV"; fi
           if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ] || [ -z "$DEPLOYMENT_ID" ]; then
             echo "Secrets not set yet; skipping deploy." >> "$GITHUB_STEP_SUMMARY"; echo "ready=no" >> "$GITHUB_OUTPUT"
           else echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
