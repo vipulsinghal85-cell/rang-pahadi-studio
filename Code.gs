@@ -247,7 +247,7 @@ function book_(d) {
     if (!w || w.status === 'cancelled') return { ok: false, error: 'not_found', message: 'This workshop is no longer open for booking.' };
     const opens = bookingOpens_(w.date);
     if (Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd') < opens) return { ok: false, error: 'not_open', message: 'Bookings for this workshop open on ' + Utilities.formatDate(new Date(opens + 'T12:00:00+05:30'), 'Asia/Kolkata', 'EEE d MMM') + '. Tap “I’m interested” and we’ll tell you first.' };
-    const left = w.seats - w.booked;
+    const left = w.status === 'full' ? 0 : w.seats - w.booked;
     if (seats > left) return { ok: false, error: 'full', left: Math.max(0, left), message: left > 0 ? `Only ${left} seat${left > 1 ? 's are' : ' is'} left.` : 'This workshop is fully booked.' };
 
     const gross = seats * w.price;
@@ -567,7 +567,7 @@ function publicData_(withExtras) {
         unit: String(w['Price label'] || 'per person').trim(), level: String(w['Level'] || '').trim(),
         description: String(w['Description'] || '').trim(), descriptionHi: String(w['Description (Hindi)'] || '').trim(),
         photo: photoUrl_(w['Photo']),
-        status: String(w['Status'] || 'Open').trim().toLowerCase() === 'cancelled' ? 'cancelled' : 'open',
+        status: ({ cancelled: 'cancelled', full: 'full' })[String(w['Status'] || 'Open').trim().toLowerCase()] || 'open',
         booked: booked[id] || 0,
       };
     })

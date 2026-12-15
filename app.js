@@ -172,7 +172,11 @@ function mapCoords(){
 function logoRetry(){ const i = this; if (i.dataset.retried) return; i.dataset.retried = '1'; setTimeout(() => { i.src = 'logo-512.png?r=' + Date.now(); }, 1000); }
 function waNumber(){ const n = digits(S.settings.whatsapp || CFG.WHATSAPP); if(!n) return ''; return n.length===10 ? '91'+n : n; }
 function waLink(text){ const n = waNumber(); return n ? 'https://wa.me/'+n+'?text='+encodeURIComponent(text) : null; }
-const seatsLeft = w => Math.max(0, (Number(w.seats)||0) - (Number(w.booked)||0));
+/* A workshop shows as fully booked when its Status in the Sheet is "Full" (status 'full' from Code.gs),
+ * or while its ID is in FORCE_FULL (used until the new Code.gs is deployed). */
+const FORCE_FULL = ['w07'];
+const isFull = w => w.status === 'full' || FORCE_FULL.includes(w.id);
+const seatsLeft = w => isFull(w) ? 0 : Math.max(0, (Number(w.seats)||0) - (Number(w.booked)||0));
 const upcoming = () => S.workshops.filter(w => w.date >= todayISO()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 const voucherList = () => { const a = String(S.settings.voucherAmounts||'').split(/[\s,;\/|]+/).map(Number).filter(n => n >= 100 && n <= 100000); return a.length ? a : [1000,1500,2000,3000]; };
 const siteUrl = () => S.settings.siteUrl || (location.origin + location.pathname);
