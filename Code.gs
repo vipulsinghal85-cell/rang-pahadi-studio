@@ -38,7 +38,7 @@ const CATEGORIES = ['Traditional Indian art', 'Painting & drawing', 'Mixed media
 const NEW_TAGLINE = "Hands-on art workshops in the Doon valley: Aipan, painting, texture art, candle making, block printing and kids' classes. All materials included.";
 const NEW_TAGLINE_HI = 'दून घाटी में हाथों से कला सीखिए: ऐपण, पेंटिंग, टेक्सचर आर्ट, मोमबत्ती बनाना, ठप्पा छपाई और बच्चों की कक्षाएँ। सारी सामग्री शामिल।';
 const PUBLIC_SETTINGS = ['name', 'tagline', 'taglineHi', 'city', 'address', 'hours', 'whatsapp', 'upi', 'upiName', 'email', 'about', 'aboutHi',
-  'artistName', 'artistRole', 'artistBio', 'artistQuote', 'mapsUrl', 'googleReviewUrl', 'voucherAmounts', 'passPrice', 'passValue', 'siteUrl', 'parking', 'cancelPolicy', 'instagram', 'makeryHours', 'makeryPlace'];
+  'artistName', 'artistRole', 'artistBio', 'artistQuote', 'artistRoleHi', 'artistBioHi', 'artistQuoteHi', 'mapsUrl', 'googleReviewUrl', 'voucherAmounts', 'passPrice', 'passValue', 'siteUrl', 'parking', 'cancelPolicy', 'instagram', 'makeryHours', 'makeryPlace'];
 
 /* ================================================================ web */
 

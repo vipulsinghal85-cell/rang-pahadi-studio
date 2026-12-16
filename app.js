@@ -1314,9 +1314,9 @@ function aboutSection(st){
     artist ? el('aside',{class:'artist','aria-label':t('meet')},
       el('div',{class:'eyebrow',style:'color:var(--geru);opacity:1'},t('meet')),
       el('div',{class:'artist-head'}, el('img',{class:'avatar-img',src:'logo-512.png',alt:'',onerror:logoRetry}),
-        el('div',null, el('h3',null, artist), el('div',{class:'role'}, st.artistRole || 'Founder & lead artist'))),
-      st.artistBio ? el('p',null, st.artistBio) : null,
-      st.artistQuote ? el('div',{class:'quote'}, '“'+st.artistQuote+'”') : null,
+        el('div',null, el('h3',null, artist), el('div',{class:'role'}, (S.lang==='hi' && st.artistRoleHi) || st.artistRole || 'Founder & lead artist'))),
+      st.artistBio ? el('p',null, (S.lang==='hi' && st.artistBioHi) || st.artistBio) : null,
+      st.artistQuote ? el('div',{class:'quote'}, '“'+((S.lang==='hi' && st.artistQuoteHi) || st.artistQuote)+'”') : null,
       (igUrl() || fbUrl()) ? el('div',{class:'social-btns'},
         igUrl() ? el('a',{class:'social-btn social-ig',href:igUrl(),target:'_blank',rel:'noopener','aria-label':S.lang==='hi'?'Instagram पर फ़ॉलो करें':'Follow on Instagram'}, igIcon(), el('span',null,'Instagram')) : null,
         fbUrl() ? el('a',{class:'social-btn social-fb',href:fbUrl(),target:'_blank',rel:'noopener','aria-label':S.lang==='hi'?'Facebook पर फ़ॉलो करें':'Follow on Facebook'}, fbIcon(), el('span',null,'Facebook')) : null) : null) : null);
