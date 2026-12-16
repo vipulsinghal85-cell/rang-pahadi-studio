@@ -1303,7 +1303,7 @@ function quoteSection(){
 function aboutSection(st){
   const text = (S.lang==='hi' && st.aboutHi) ? st.aboutHi : (st.about || '');
   const story = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => el('p',null,p));
-  const artist = st.artistName || '';
+  const artist = (S.lang==='hi' && st.artistNameHi) || st.artistName || '';
   const h = t('about_h');
   return el('section',{class:'about',id:'about','aria-labelledby':'about-title'},
     el('div',null,
