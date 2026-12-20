@@ -10,7 +10,7 @@ window.STUDIO_CONFIG = {
   WHATSAPP: "8800189605",
 
   // Second contact number, shown under the main one in "Visit & pay" (leave empty to hide).
-  PHONE2: "9654234091",
+  PHONE2: "",
 
   // Exact studio location for the map pin and the Directions button ("latitude, longitude").
   // To change it: in Google Maps, press and hold on the studio and copy the numbers shown.
