@@ -124,7 +124,7 @@ function sampleData(){
       w('s1','Aipan Art (Kumaoni folk)','Traditional Indian art',5,'11:00',150,12,1200,'per person','Beginner · Ages 5+','Learn the geru-and-rice-paste patterns of Kumaon and paint your own Aipan plate.',4),
       w('s2','Texture Art on Canvas','Mixed media & texture',6,'11:00',180,12,1800,'per person','Beginner','Build raised floral textures with modelling paste and palette knives on a 12×12 canvas.',9),
       w('s3','Acrylic Paint & Sip','Painting & drawing',6,'17:00',150,16,1500,'per person','No experience needed','A guided Mussoorie sunset painting with mocktails. Good for friends and date nights.',6),
-      w('s4',"Kids' Art Club (4 Saturdays)",'Kids',12,'10:00',90,15,3000,'per child / month','Ages 5+','Drawing, colour and craft every Saturday. Screen-free and messy.',3),
+      w('s4',"Kids' Art Club (4 Saturdays)",'Kids',12,'10:00',90,15,2500,'per child / month','Ages 5+','Drawing, colour and craft every Saturday. Screen-free and messy.',3),
       w('s5','Candle Making: Scented Soy Candles','Candle making',13,'11:00',150,12,1500,'per person','Beginner · Ages 5+ · Children need a parent with them','Pour two scented soy candles in glass jars and decorate a pillar candle to take home.',10),
       w('s6','Block Printing on Tote','Handicrafts',19,'11:00',150,12,1500,'per person','All levels','Hand-block print a cotton tote with traditional wooden blocks and fabric colours.',2),
     ], gallery:[], reviews:[]
@@ -859,6 +859,7 @@ html.modal-open{overflow:hidden}
 .band .wrap.hero{position:relative;z-index:1}
 .festival .fest-inner{z-index:1}
 .festival .shooting span{width:110px}
+.hold-note{margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--geru-soft);color:var(--ink);font-size:14px;font-weight:600}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -1987,13 +1988,25 @@ function openModal(node, size){
   const hasClose = [...node.querySelectorAll('.modal-foot button, .wsd-close')].some(b => [t('close'), t('cancel'), t('done'), 'Cancel', 'रद्द करें'].includes(b.textContent.trim()));
   if (node.classList.contains('modal') && !hasClose && !node.querySelector('.modal-x'))   // popups without their own Close button get a ×
     node.prepend(el('button',{type:'button',class:'modal-x','aria-label':S.lang==='hi'?'बंद करें':'Close',onclick:closeModal}, '×'));
+  const h = node.querySelector('h2,h3');   // the dialog is announced by its heading
+  if (h && !node.getAttribute('aria-labelledby')) { h.id = h.id || 'modal-h-' + (++modalSeq); node.setAttribute('aria-labelledby', h.id); }
   document.getElementById('modalRoot').replaceChildren(ov);
   document.documentElement.classList.add('modal-open');   // the page behind stays still while a popup is open
   const f = node.querySelector('input:not([tabindex="-1"]),select,textarea,button:not(.modal-x)'); if (f) f.focus({preventScroll:true});
 }
 function closeModal(){ document.getElementById('modalRoot').replaceChildren(); document.documentElement.classList.remove('modal-open'); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); }
-document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+document.addEventListener('keydown', e => {
+  const root = document.getElementById('modalRoot'); if (!root || !root.children.length) return;
+  if (e.key==='Escape') { closeModal(); return; }
+  if (e.key !== 'Tab') return;   // keep keyboard focus inside the open popup
+  const items = [...root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length-1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+});
 const modal = (...kids) => el('div',{class:'modal',role:'dialog','aria-modal':'true'}, ...kids);
+let modalSeq = 0;
 /* Forms start empty: we don't remember names or numbers on the device (phones are often shared). Old saved details are removed. */
 try { localStorage.removeItem('rp-contact'); } catch {}
 function loadContact(){ return {}; }
@@ -2113,8 +2126,11 @@ function showBooked(w, seats, out, email){
   const amount = Number(out.amount)||0;
   openModal(modal(
     el('div',{class:'eyebrow',style:'color:var(--deodar);opacity:1'},t('received')),
-    el('h2',{style:'margin-top:6px'}, t('see_you')),
+    el('h2',{style:'margin-top:6px'}, amount > 0 ? (S.lang==='hi'?'बस एक कदम: भुगतान करके सीट पक्की करें':'One last step: pay to confirm your seat') : t('see_you')),
     el('p',{class:'desc'}, `${wTitle(w)} · ${fmtDay(w.date)} · ${fmtTime(w.start)} · ${seats} × ${inr(w.price)}`),
+    amount > 0 ? el('p',{class:'hold-note'}, S.lang==='hi'
+      ? `आपकी सीट ${out.holdHours||24} घंटे के लिए रोकी गई है। इस बीच भुगतान न होने पर सीट दूसरों के लिए खुल जाती है।`
+      : `Your seat is held for ${out.holdHours||24} hours. If payment doesn’t arrive by then, the seat is released for others.`) : null,
     el('p',{class:'incl-note'}, wIncl(w).textContent),
     el('div',{class:'total'}, el('span',null,t('booking_id')), el('span',{class:'confirm-id'}, out.id)),
     amount > 0 ? payBlock(amount, `${out.id} ${w.title}`.slice(0,60), `Hi! I booked ${seats} seat(s) for "${w.title}" on ${fmtDay(w.date)}. Booking ID ${out.id}. Sharing my UPI payment of ${inr(amount)}.`, {kind:'booking', id:out.id})

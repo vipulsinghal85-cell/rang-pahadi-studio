@@ -66,7 +66,7 @@ function refreshPublicCache_() {
   return data;
 }
 function clearPublicCache_() { try { CacheService.getScriptCache().remove(PUBLIC_CACHE); } catch (e) {} }
-function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} try { sendPaidVouchers_(); } catch (e) {} try { notifyBookingsOpen_(); } catch (e) {} }
+function warmCache() { refreshPublicCache_(); try { maybeDailyDigest_(); } catch (e) {} try { sendPaidVouchers_(); } catch (e) {} try { notifyBookingsOpen_(); } catch (e) {} try { expireUnpaidBookings_(); } catch (e) {} }
 
 /* Gift cards go out by themselves: within 5 minutes of you ticking Paid in Vouchers, the buyer is emailed their card
  * (if they gave an email) and you get an email with a one-tap WhatsApp button to send it to them too.
@@ -232,6 +232,34 @@ function doPost(e) {
 
 /* ============================================================ actions */
 
+/* Booking and order numbers: 10 random characters (about a trillion combinations), checked against the sheet. */
+function uniqueId_(prefix, sh, column) {
+  const used = new Set(readTable_(sh).map(r => String(r[column] || '').trim().toUpperCase()));
+  for (let i = 0; i < 20; i++) {
+    const id = prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+    if (!used.has(id)) return id;
+  }
+  return prefix + Utilities.getUuid().replace(/-/g, '').toUpperCase();
+}
+/* How long an unpaid website booking holds its seats. Settings → paymentHoldHours (default 24). */
+function holdHours_(s) { const h = Number((s || readSettings_()).paymentHoldHours); return h > 0 ? h : 24; }
+
+/* Unpaid website bookings older than the hold are marked Expired, which frees their seats, and you get one email
+ * listing them. Ticking Paid before then keeps the seat (and sets Status to Confirmed). Runs from warmCache. */
+function expireUnpaidBookings_() {
+  const sh = sheet_(TAB.B); if (!sh || sh.getLastRow() < 2) return;
+  const s = readSettings_(), cutoff = Date.now() - holdHours_(s) * 3600e3;
+  const rows = readTable_(sh), col = colOf_(sh, 'Status'), gone = [];
+  rows.forEach((r, i) => {
+    const created = r['Created'] instanceof Date ? r['Created'].getTime() : 0;
+    if (String(r['Source']) !== 'Website' || r['Paid'] === true || String(r['Status']) !== 'Awaiting payment' || !created || created > cutoff) return;
+    sh.getRange(i + 2, col).setValue('Expired');
+    gone.push(`${r['Booking ID']} · ${r['Name']} (${String(r['Phone']).replace(/^'/, '')}) · ${r['Workshop']} on ${r['Workshop date']} · ${r['Seats']} seat(s)`);
+  });
+  if (gone.length) { clearPublicCache_();
+    notifyOwner_(s, `${gone.length} unpaid booking${gone.length > 1 ? 's' : ''} expired`, `No payment arrived within ${holdHours_(s)} hours, so these seats are free again:\n\n${gone.join('\n')}\n\nIf someone has paid after all, tick Paid and set Status back to Confirmed.`); }
+}
+
 function book_(d) {
   const wid = clean_(d.workshopId, 40), name = clean_(d.name, 80), phone = phone_(d.phone);
   const email = email_(d.email), note = clean_(d.note, 300), seats = Math.floor(Number(d.seats));
@@ -259,12 +287,12 @@ function book_(d) {
       c.commit(); // count the coupon use / deduct the voucher balance
     }
     const amount = Math.max(0, gross - discount);
-    const id = 'RP-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase();
     const sh = sheet_(TAB.B);
+    const id = uniqueId_('RP-', sh, 'Booking ID');
     appendByHeader_(sh, {
       'Booking ID': id, 'Created': new Date(), 'Workshop ID': wid, 'Workshop': w.title, 'Workshop date': w.date,
       'Name': name, 'Phone': "'" + phone, 'Seats': seats, 'Amount (₹)': amount, 'Note': note, 'Source': 'Website',
-      'Paid': amount === 0, 'Status': 'Confirmed', 'Email': email, 'Code used': code, 'Discount (₹)': discount,
+      'Paid': amount === 0, 'Status': amount === 0 ? 'Confirmed' : 'Awaiting payment', 'Email': email, 'Code used': code, 'Discount (₹)': discount,
     });
     sh.getRange(sh.getLastRow(), colOf_(sh, 'Paid')).insertCheckboxes().setValue(amount === 0);
 
@@ -272,8 +300,10 @@ function book_(d) {
     notifyOwner_(settings, `New booking ${id}: ${w.title}`,
       `${name} (${phone}${email ? ', ' + email : ''}) booked ${seats} seat(s) for ${w.title} on ${w.date} at ${w.start}.\n` +
       `Amount: ₹${amount}${discount ? ` (₹${discount} off with ${code})` : ''}\nNote: ${note || '-'}`);
-    if (email) sendBookingEmail_(settings, { id, w, name, email, seats, amount, discount, code }, false);
-    return { ok: true, id, amount, discount, codeLabel };
+    // The booking is saved: an email problem (bad address, daily quota) must not turn this into an error,
+    // or the visitor would retry and book twice.
+    if (email) { try { sendBookingEmail_(settings, { id, w, name, email, seats, amount, discount, code }, false); } catch (e) {} }
+    return { ok: true, id, amount, discount, codeLabel, holdHours: amount > 0 ? holdHours_(settings) : 0 };
   } finally { lock.releaseLock(); }
 }
 
@@ -388,8 +418,8 @@ function voucher_(d) {
   }
   const code = (kind === 'Workshop pass' ? 'PASS-' : 'GIFT-') + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase();   // 8 characters: about 4 billion combinations
   // The buyer gets only an order number now; the card and its code are shown after the studio ticks Paid.
-  const ref = 'V-' + Utilities.getUuid().replace(/[^0-9A-F]/gi, '').slice(0, 6).toUpperCase();
   const sh = ensure_(SpreadsheetApp.getActive(), TAB.V, HEAD.Vouchers);
+  const ref = uniqueId_('V-', sh, 'Order ref');
   appendByHeader_(sh, { 'Code': code, 'Created': new Date(), 'Type': kind, 'Price (₹)': price, 'Value (₹)': value, 'Balance (₹)': value,
     'Buyer': name, 'Buyer phone': "'" + phone, 'Buyer email': email, 'For': clean_(d.forName, 80), 'Message': clean_(d.message, 300), 'Paid': false, 'Status': 'Awaiting payment', 'Order ref': ref });
   sh.getRange(sh.getLastRow(), colOf_(sh, 'Paid')).insertCheckboxes();
@@ -550,7 +580,7 @@ function publicData_(withExtras) {
   const settings = readSettings_();
   const booked = {};
   readTable_(sheet_(TAB.B)).forEach(b => {
-    if (String(b['Status']).toLowerCase() === 'cancelled') return;
+    if (['cancelled', 'expired'].includes(String(b['Status']).toLowerCase())) return;
     const k = String(b['Workshop ID']).trim();
     booked[k] = (booked[k] || 0) + (Number(b['Seats']) || 0);
   });
@@ -689,14 +719,15 @@ function sendBookingEmail_(s, b, reminder) {
   const studio = s.name || 'Rang Pahadi Studio';
   const when = `${prettyDate_(b.w.date)} at ${prettyTime_(b.w.start)}`;
   const cal = calendarLink_(b.w, s);
-  const subject = reminder ? `Reminder: ${b.w.title} is tomorrow, ${prettyTime_(b.w.start)}` : `Booking confirmed: ${b.w.title} (${b.id})`;
+  const unpaid = !reminder && b.amount > 0;
+  const subject = reminder ? `Reminder: ${b.w.title} is tomorrow, ${prettyTime_(b.w.start)}` : unpaid ? `Seat reserved: ${b.w.title} (${b.id}). Please pay to confirm` : `Booking confirmed: ${b.w.title} (${b.id})`;
   const lines = [
     `Hi ${b.name},`, '',
     reminder ? `See you tomorrow at ${studio}!` : `Thank you for booking with ${studio}.`, '',
     `Workshop: ${b.w.title}`, `When: ${when} (${b.w.durationMins} min)`, `Seats: ${b.seats}`, `Booking ID: ${b.id}`,
     `Amount: ₹${b.amount}${b.discount ? ` (₹${b.discount} off with ${b.code})` : ''}`,
     s.address ? `Where: ${s.address}` : '',
-    '', (!reminder && b.amount > 0 && s.upi) ? `Please pay by UPI to ${s.upi} to confirm your seat, and send a screenshot on WhatsApp${s.whatsapp ? ' to ' + s.whatsapp : ''}.` : '',
+    '', (unpaid && s.upi) ? `Your seat is held for ${holdHours_(s)} hours. Please pay ₹${b.amount} by UPI to ${s.upi} to confirm it, then send the 12-digit UPI transaction ID (or a screenshot) on WhatsApp${s.whatsapp ? ' to ' + s.whatsapp : ''}. Unpaid seats are released after ${holdHours_(s)} hours.` : '',
     `Add it to your calendar: ${cal}`,
     s.mapsUrl ? `Directions: ${s.mapsUrl}` : (s.address ? `Directions: https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.address)}` : ''),
     '', 'All materials are included. Wear clothes you don’t mind getting a little paint on.', '', `See you soon,`, studio,
@@ -716,7 +747,7 @@ function sendReminders() {
   rows.forEach((r, i) => {
     const w = ws.find(x => x.id === String(r['Workshop ID']).trim());
     const email = email_(r['Email']);
-    if (!w || !email || r['Reminder sent'] || String(r['Status']).toLowerCase() === 'cancelled') return;
+    if (!w || !email || r['Reminder sent'] || ['cancelled', 'expired'].includes(String(r['Status']).toLowerCase())) return;
     try {
       sendBookingEmail_(s, { id: r['Booking ID'], w, name: r['Name'], email, seats: Number(r['Seats']) || 1, amount: Number(r['Amount (₹)']) || 0, discount: 0 }, true);
       sh.getRange(i + 2, col).setValue(new Date());
@@ -813,6 +844,14 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 function onEdit(e) {
   clearPublicCache_(); // the website shows your change on the next visit
   const sh = e.range.getSheet();
+  if (sh.getName() === TAB.B && e.range.getRow() >= 2) {   // ticking Paid confirms the booking
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+    const pc = head.indexOf('Paid') + 1, sc = head.indexOf('Status') + 1;
+    if (pc && sc && e.range.getColumn() <= pc && e.range.getLastColumn() >= pc)
+      for (let r = e.range.getRow(); r <= e.range.getLastRow(); r++)
+        if (sh.getRange(r, pc).getValue() === true && /^(awaiting payment|expired|)$/i.test(String(sh.getRange(r, sc).getValue()))) sh.getRange(r, sc).setValue('Confirmed');
+    return;
+  }
   if (sh.getName() !== TAB.W || e.range.getRow() < 2) return;
   for (let r = e.range.getRow(); r <= e.range.getLastRow(); r++) {
     const idCell = sh.getRange(r, 1), title = sh.getRange(r, 2).getValue();
@@ -850,7 +889,7 @@ function setup() {
   w.getRange('E2:E').setNumberFormat('HH:mm');
   w.getRange('H2:H').setNumberFormat('₹#,##0');
   w.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CATEGORIES, true).build());
-  w.getRange('L2:L').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Open', 'Cancelled'], true).build());
+  w.getRange('L2:L').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Open', 'Full', 'Cancelled'], true).setAllowInvalid(true).build());
   w.setColumnWidth(2, 260); w.setColumnWidth(11, 380);
   note_(w, 'Photo', 'Paste a Google Drive share link (set to "Anyone with the link") or any https image link. It shows on the workshop card.');
 
@@ -859,7 +898,7 @@ function setup() {
   b.getRange('I2:I').setNumberFormat('₹#,##0');
   b.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(w.getRange('A2:A'), true).build());
   b.getRange('K2:K').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Website', 'WhatsApp', 'Phone', 'Walk-in', 'Instagram', 'Party / group'], true).build());
-  b.getRange('M2:M').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Confirmed', 'Cancelled'], true).build());
+  b.getRange('M2:M').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Awaiting payment', 'Confirmed', 'Cancelled', 'Expired'], true).setAllowInvalid(true).build());
   b.getRange('L2:L500').insertCheckboxes();
 
   const s = ensure_(ss, TAB.S, ['Key', 'Value', 'What it is']);
