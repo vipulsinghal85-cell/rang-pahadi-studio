@@ -422,6 +422,8 @@ function render(){
   const hero = el('div',{style:`--band:${theme.band}`}, el('section',{class:'band'},
     el('div',{class:'mandala','aria-hidden':'true',html:motif(theme.motif)}),
     shootingStars(),
+    el('div',{class:'cine-vignette','aria-hidden':'true'}),
+    el('div',{class:'cine-leak','aria-hidden':'true'}),
     el('div',{class:'wrap hero'},
       el('div',null,
         picked ? el('button',{type:'button',class:'hero-back',onclick:()=>{ S.cat='All'; render(); }}, '← '+t('all_ws')) : null,
@@ -860,6 +862,30 @@ html.modal-open{overflow:hidden}
 .festival .fest-inner{z-index:1}
 .festival .shooting span{width:110px}
 .hold-note{margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--geru-soft);color:var(--ink);font-size:14px;font-weight:600}
+/* ---- cinematic touch: film grain, vignette, drifting light, widescreen opening, focus-pull headings, slow zoom ---- */
+.cine-grain{position:fixed;inset:-50%;z-index:9998;pointer-events:none;opacity:.055;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.cine-vignette{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.32) 100%)}
+.cine-leak{position:absolute;pointer-events:none;z-index:0;width:70vmax;height:70vmax;left:-20vmax;top:-30vmax;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,196,120,.30),rgba(255,140,90,.12) 40%,transparent 70%);mix-blend-mode:screen;filter:blur(10px)}
+.cine-bars{position:fixed;inset:0;z-index:9999;pointer-events:none}
+.cine-bars::before,.cine-bars::after{content:"";position:absolute;left:0;right:0;height:12vh;background:#0c0806}
+.cine-bars::before{top:0}.cine-bars::after{bottom:0}
+.block-head h2.cine-in{opacity:1;filter:none;transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .cine-grain{animation:grain 1.2s steps(6) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-2%,4%)}80%{transform:translate(5%,2%)}100%{transform:translate(0,0)}}
+  .cine-leak{animation:leak 22s ease-in-out infinite alternate}
+  @keyframes leak{0%{transform:translate(0,0) scale(1);opacity:.7}50%{transform:translate(45vw,12vh) scale(1.15);opacity:1}100%{transform:translate(85vw,-4vh) scale(.95);opacity:.6}}
+  .cine-bars::before{animation:barUp 1.3s cubic-bezier(.7,0,.2,1) .35s forwards}
+  .cine-bars::after{animation:barDown 1.3s cubic-bezier(.7,0,.2,1) .35s forwards}
+  @keyframes barUp{to{transform:translateY(-100%)}}@keyframes barDown{to{transform:translateY(100%)}}
+  .block-head h2.cine-pre{opacity:0;filter:blur(8px);transform:translateY(14px) scale(.985);transition:opacity 1s ease,filter 1.1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1)}
+  .block-head h2.cine-pre.cine-in{opacity:1;filter:none;transform:none}
+  .art-frame img.cine-zoom,.g-item img.cine-zoom{animation:kenburns 14s ease-in-out infinite alternate}
+  @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(-1.5%,-1%)}}
+}
+@media (prefers-reduced-motion:reduce){.cine-bars{display:none}}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -2527,6 +2553,26 @@ function festivalBanner(){
         el('button',{type:'button',class:'fest-close','aria-label':'Hide',onclick:()=>{ try { sessionStorage.setItem('rp-fest-hide', f.key); } catch {} render(); }},'×'))));
 }
 
+/* Cinematic touch (see the CSS above). Light enough for phones; skipped with Data Saver. */
+function cinematic(){
+  const c = navigator.connection || {};
+  if (c.saveData) return;
+  if (!document.querySelector('.cine-grain')) document.body.append(el('div',{class:'cine-grain','aria-hidden':'true'}));
+  try { if (!sessionStorage.getItem('rp-cine')) { sessionStorage.setItem('rp-cine','1');   // widescreen opening, first visit of a session
+    const bars = el('div',{class:'cine-bars','aria-hidden':'true'}); document.body.append(bars); setTimeout(() => bars.remove(), 2000); } } catch {}
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new Set();   // headings already revealed stay visible when the page redraws
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const t = e.target;
+    if (t.tagName === 'H2') { if (e.isIntersecting) { t.classList.add('cine-in'); seen.add(t.textContent); io.unobserve(t); } }
+    else t.classList.toggle('cine-zoom', e.isIntersecting);   // slow zoom only while the picture is on screen
+  }), {rootMargin:'0px 0px -8% 0px'});
+  const scan = () => {
+    document.querySelectorAll('.block-head h2:not(.cine-pre)').forEach(h => { h.classList.add('cine-pre'); if (seen.has(h.textContent)) h.classList.add('cine-in'); else io.observe(h); });
+    document.querySelectorAll('.art-frame img:not([data-cine]), .g-item img:not([data-cine])').forEach(i => { i.dataset.cine = '1'; io.observe(i); });
+  };
+  scan(); new MutationObserver(() => { clearTimeout(cinematic.t); cinematic.t = setTimeout(scan, 120); }).observe(document.getElementById('app'), {childList:true, subtree:true});
+}
 /* Hero title: each letter of the studio name in a bright version of a workshop colour (Aipan geru, painting blue,
  * texture ochre, candle purple, handicraft teal, kids magenta), so it shows on every band.
  * enhance.js later splits the title into letters; the same colours follow from CSS (.hero h1 .split-char). */
@@ -2683,6 +2729,7 @@ try { const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (
 render();
 load();
 ping('visit');
+cinematic();
 try { const q = new URLSearchParams(location.search), gc = q.get('giftcard'); if (gc) setTimeout(() => openGiftCard(gc.toUpperCase(), q.get('p') || ''), 600); } catch {}
 setTimeout(() => consentBanner(false), 1500);
 setInterval(() => { if (!document.hidden && API && !document.getElementById('modalRoot').children.length) load(); }, 120000);
