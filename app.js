@@ -452,7 +452,7 @@ function render(){
   const crafts = S.lang==='hi' ? ['ऐपण','पेंटिंग','टेक्सचर आर्ट','मोमबत्ती बनाना','ठप्पा छपाई','वॉटरकलर','पेंट एंड सिप','बच्चों का क्लब'] : ['Aipan','Painting','Texture art','Candle making','Block printing','Watercolour','Paint & sip','Kids’ art club'];
   const marquee = el('div',{class:'marquee','aria-label':crafts.join(', ')}, el('div',{class:'track','aria-hidden':'true'}, [...crafts,...crafts].map(c => el('span',null,c))));
 
-  const list = upcoming().filter(w => S.cat==='All' || w.category===S.cat);
+  const list = upcoming().filter(w => w.status!=='cancelled' && (S.cat==='All' || w.category===S.cat));   // cancelled workshops drop off the calendar
   const chips = el('div',{class:'chips',role:'group'}, ['All',...usedCats].map(c => el('button',{type:'button',class:'chip','aria-pressed':S.cat===c,onclick:()=>{S.cat=c;render();}}, c==='All'?t('everything'):catName(c))));
   let grid;
   if (!S.loaded) grid = el('div',{class:'empty'},t('loading'));
