@@ -886,6 +886,27 @@ html.modal-open{overflow:hidden}
   @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(-1.5%,-1%)}}
 }
 @media (prefers-reduced-motion:reduce){.cine-bars{display:none}}
+/* ---- 3D: cards tilt toward the pointer with a moving glare, the hero has depth layers, buttons have a pressable edge ---- */
+.tilt3d{position:relative;transform-style:preserve-3d;will-change:transform}
+.tilt3d::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.35),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light}
+.tilt3d.tilting::after{opacity:1}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+  .card.tilt3d{transition:transform .25s ease,box-shadow .25s ease,border-color .15s}
+  body .card.tilt3d.tilting{transform:perspective(900px) translateY(-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.015);box-shadow:0 22px 44px -18px rgba(40,10,0,.45);transition:transform .08s linear,box-shadow .25s ease}
+  .ticket.tilt3d{transition:transform .35s ease}
+  .ticket.tilt3d.tilting{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(1.5deg) scale(1.02);transition:transform .08s linear}
+  .band .mandala,.band .ticket,.band .hero-id{transition:translate .6s cubic-bezier(.2,.7,.2,1)}
+  .band .mandala{translate:calc(var(--px,0) * -26px) calc(var(--py,0) * -18px)}
+  .band .ticket{translate:calc(var(--px,0) * 14px) calc(var(--py,0) * 10px)}
+  .band .hero-id{translate:calc(var(--px,0) * 6px) calc(var(--py,0) * 4px)}
+}
+.btn-primary,.btn-onband,.fest-cta{box-shadow:0 3px 0 rgba(0,0,0,.18),0 10px 20px -10px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:no-preference){
+  .btn-primary,.btn-onband,.fest-cta{transition:transform .12s ease,box-shadow .12s ease,filter .15s}
+  .btn-primary:hover,.btn-onband:hover,.fest-cta:hover{transform:translateY(-2px);box-shadow:0 5px 0 rgba(0,0,0,.18),0 14px 24px -10px rgba(0,0,0,.45)}
+  .btn-primary:active,.btn-onband:active,.fest-cta:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18),0 6px 12px -8px rgba(0,0,0,.4)}
+}
 .price .incl{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--deodar,#2f5240)}
 .price .incl::before{content:'✓ ';font-weight:800}
 .price .offer{display:table;margin:6px 0 0;vertical-align:middle;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:2px 8px}
@@ -2573,6 +2594,26 @@ function cinematic(){
   };
   scan(); new MutationObserver(() => { clearTimeout(cinematic.t); cinematic.t = setTimeout(scan, 120); }).observe(document.getElementById('app'), {childList:true, subtree:true});
 }
+/* 3D touch (CSS above). Tilt only with a mouse or trackpad; the hero depth follows the pointer. */
+function depth3d(){
+  if (!matchMedia('(prefers-reduced-motion: no-preference)').matches || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  let raf = 0;
+  document.addEventListener('pointermove', e => {
+    const t = e.target.closest && e.target.closest('.card, .ticket');
+    if (t) { t.classList.add('tilt3d','tilting');
+      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      const max = t.classList.contains('ticket') ? 7 : 6;
+      t.style.setProperty('--ry', ((x - .5) * 2 * max).toFixed(2) + 'deg'); t.style.setProperty('--rx', ((.5 - y) * 2 * max).toFixed(2) + 'deg');
+      t.style.setProperty('--gx', (x * 100).toFixed(1) + '%'); t.style.setProperty('--gy', (y * 100).toFixed(1) + '%'); }
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0;
+      const band = document.querySelector('.band'); if (!band) return;
+      const r = band.getBoundingClientRect(); if (e.clientY > r.bottom) return;
+      band.style.setProperty('--px', ((e.clientX / innerWidth) - .5).toFixed(3)); band.style.setProperty('--py', (((e.clientY - r.top) / r.height) - .5).toFixed(3)); });
+  }, {passive:true});
+  document.addEventListener('pointerout', e => { const t = e.target.closest && e.target.closest('.card, .ticket');
+    if (t && !t.contains(e.relatedTarget)) t.classList.remove('tilting'); }, {passive:true});
+}
 /* Hero title: each letter of the studio name in a bright version of a workshop colour (Aipan geru, painting blue,
  * texture ochre, candle purple, handicraft teal, kids magenta), so it shows on every band.
  * enhance.js later splits the title into letters; the same colours follow from CSS (.hero h1 .split-char). */
@@ -2730,6 +2771,7 @@ render();
 load();
 ping('visit');
 cinematic();
+depth3d();
 try { const q = new URLSearchParams(location.search), gc = q.get('giftcard'); if (gc) setTimeout(() => openGiftCard(gc.toUpperCase(), q.get('p') || ''), 600); } catch {}
 setTimeout(() => consentBanner(false), 1500);
 setInterval(() => { if (!document.hidden && API && !document.getElementById('modalRoot').children.length) load(); }, 120000);
